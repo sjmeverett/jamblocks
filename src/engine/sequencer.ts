@@ -1,3 +1,10 @@
+import {
+  drumBus,
+  duckAt,
+  effectsOf,
+  instrumentBus,
+  resetDuck,
+} from "./effects";
 import type { Library } from "./library";
 import { rowNote } from "./music";
 import {
@@ -15,7 +22,6 @@ import {
   click,
   ctx,
   kitHz,
-  master,
   noteHz,
   playSound,
   resume,
@@ -32,7 +38,7 @@ export function playNote(
 ): Stop {
   resume();
   const sound = library.instruments.find((i) => i.id === instrumentId);
-  return sound ? playSound(sound, noteHz(note), master, t) : () => {};
+  return sound ? playSound(sound, noteHz(note), instrumentBus, t) : () => {};
 }
 
 export function playPad(
@@ -49,7 +55,7 @@ export function playPad(
   if (!pad || !sound) return () => {};
 
   const level = new GainNode(ctx, { gain: pad.gain });
-  level.connect(master);
+  level.connect(drumBus);
   return playSound(sound, kitHz, level, t);
 }
 
@@ -135,6 +141,7 @@ export function createPlayer(initial: State): Player {
 
     const { scene, step: s } = at;
     const dur = stepSeconds(song.bpm);
+    const { sidechain } = effectsOf(song);
     scheduled.push({ scene: scene.id, step: s, songStep: absolute, time });
     if (state.metronome && s % stepsPerBeat === 0) {
       click(time, s % stepsPerBar === 0);
@@ -153,8 +160,12 @@ export function createPlayer(initial: State): Player {
           voices.push({ stop, until: end });
         }
       } else {
+        // the kit's first pad is its kick, which the sidechain follows
+        const kick = song.library.kits.find((k) => k.id === track.kit)?.pads[0]
+          ?.id;
         for (const h of track.hits) {
           if (h.step !== s) continue;
+          if (sidechain && h.pad === kick) duckAt(swung, song.bpm);
           const stop = playPad(song.library, track.kit, h.pad, swung);
           voices.push({ stop, until: swung + 2 });
         }
@@ -209,6 +220,7 @@ export function createPlayer(initial: State): Player {
     },
     stop() {
       halt();
+      resetDuck();
       const now = ctx.currentTime;
       for (const v of voices) v.stop(now);
       voices = [];

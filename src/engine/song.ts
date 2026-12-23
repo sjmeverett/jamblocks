@@ -1,3 +1,4 @@
+import type { Effects } from "./effects";
 import { type Library, parseLibrary } from "./library";
 import { nearestRow, type SongKey } from "./music";
 import starter from "./starter.json";
@@ -78,6 +79,8 @@ export type Song = {
   library: Library;
   scenes: Scene[];
   arrangement: ArrangementEntry[];
+  // echo and sidechain; missing in older songs, which play dry
+  effects?: Effects;
 };
 
 // --- helpers ---

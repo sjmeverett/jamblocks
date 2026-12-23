@@ -4,12 +4,14 @@ import "./arrange/arrange.css";
 import "./compose/compose.css";
 import { ArrangeView } from "./arrange/ArrangeView";
 import { ComposeView } from "./compose/ComposeView";
+import { applyEffects, effectsOf } from "./engine/effects";
 import { surpriseSong } from "./engine/fresh";
 import type { Library } from "./engine/library";
 import { noteNames, type ScaleName, scaleLabel, scales } from "./engine/music";
 import { createPlayer, type PlayMode } from "./engine/sequencer";
 import { loadSong, type Song, saveSong } from "./engine/song";
 import { FileMenu } from "./FileMenu";
+import { OutputMenu } from "./OutputMenu";
 import { SoundsView } from "./sounds/SoundsView";
 import { UpdateButton } from "./UpdateButton";
 import { useHistory } from "./useHistory";
@@ -38,6 +40,8 @@ function App() {
   const [playMode, setPlayMode] = useState<PlayMode>("scene");
 
   useEffect(() => saveSong(song), [song]);
+  // the song's echo and sidechain, following its tempo
+  useEffect(() => applyEffects(effectsOf(song), song.bpm), [song]);
 
   const scene = song.scenes.find((s) => s.id === sceneId) ?? song.scenes[0];
 
@@ -222,6 +226,10 @@ function App() {
           />
           <span className="muted">bpm</span>
         </label>
+        <OutputMenu
+          song={song}
+          setEffects={(effects) => setSong((s) => ({ ...s, effects }))}
+        />
         <div className="song-key" title="Song key">
           <select
             aria-label="Key root"
