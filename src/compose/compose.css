@@ -320,15 +320,27 @@ input.tab {
   touch-action: none;
   user-select: none;
 
-  /* step, beat and bar lines, scaled to however wide the grid is */
+  /* step, beat and bar lines, scaled to however wide the grid is. Each is
+     one gradient repeating across the whole width, rather than a small tile
+     repeated: browsers round a tile to whole pixels, and over a few bars the
+     rounding adds up until the lines drift away from the notes */
+  --step-width: calc(100% / var(--steps));
   background-image:
-    linear-gradient(to right, var(--bar) 1px, transparent 1px),
-    linear-gradient(to right, var(--beat) 1px, transparent 1px),
-    linear-gradient(to right, var(--line) 1px, transparent 1px);
-  background-size:
-    calc(1600% / var(--steps)) 100%,
-    calc(400% / var(--steps)) 100%,
-    calc(100% / var(--steps)) 100%;
+    repeating-linear-gradient(
+      to right,
+      var(--bar) 0 1px,
+      transparent 1px calc(var(--step-width) * 16)
+    ),
+    repeating-linear-gradient(
+      to right,
+      var(--beat) 0 1px,
+      transparent 1px calc(var(--step-width) * 4)
+    ),
+    repeating-linear-gradient(
+      to right,
+      var(--line) 0 1px,
+      transparent 1px var(--step-width)
+    );
 }
 
 .stripe {

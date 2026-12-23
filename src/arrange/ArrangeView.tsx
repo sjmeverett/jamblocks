@@ -22,6 +22,15 @@ type Props = {
 // what's being dragged: a block already in the song, or a scene to add
 type Dragging = { block: string } | { scene: string };
 
+const zoomKey = "jamblocks.arrangeZoom";
+
+function loadZoom() {
+  const saved = Number(localStorage.getItem(zoomKey));
+  // anything the zoom buttons can reach (they step by 1.5 times, so they
+  // can overshoot their limits a little)
+  return saved >= 8 && saved <= 320 ? saved : 96;
+}
+
 const formatTime = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 
@@ -33,7 +42,10 @@ export function ArrangeView({
   openScene,
 }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [barWidth, setBarWidth] = useState(96);
+  // the zoom, in pixels a bar. Kept between visits and restarts: it's how
+  // you like to see songs, not part of any one song
+  const [barWidth, setBarWidth] = useState(loadZoom);
+  useEffect(() => localStorage.setItem(zoomKey, String(barWidth)), [barWidth]);
   const [dragging, setDragging] = useState<Dragging | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
   const root = useRef<HTMLDivElement>(null);

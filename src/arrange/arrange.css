@@ -102,13 +102,13 @@
   border-radius: 0;
   border-right: 2px solid var(--panel);
   background: color-mix(in srgb, var(--scene) 75%, var(--panel));
-  /* a faint line at each repeat */
-  background-image: linear-gradient(
+  /* a faint line at each repeat: one repeating gradient, not a tiled one,
+     which browsers round to whole pixels until the lines drift */
+  background-image: repeating-linear-gradient(
     to right,
-    color-mix(in srgb, black 25%, transparent) 1px,
-    transparent 1px
+    color-mix(in srgb, black 25%, transparent) 0 1px,
+    transparent 1px var(--repeat)
   );
-  background-size: var(--repeat) 100%;
   color: white;
   cursor: grab;
   text-align: left;
