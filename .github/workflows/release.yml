@@ -1,0 +1,52 @@
+# Builds the Mac app and publishes it as a GitHub Release whenever a version
+# tag is pushed (npm version patch && git push --follow-tags). Installed
+# copies find it through the release's latest.json and offer to update.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   TAURI_SIGNING_PRIVATE_KEY           contents of ~/.tauri/jamblocks.key
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  the password you gave it
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # to create the release and upload the app
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      # both architectures, so one download runs on Intel and Apple Silicon
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: jamblocks ${{ github.ref_name }}
+          releaseBody: Download the .dmg below to install, or update from inside the app.
+          # published straight away: drafts don't count as the latest release,
+          # so installed apps wouldn't see them
+          releaseDraft: false
+          prerelease: false
+          args: --target universal-apple-darwin

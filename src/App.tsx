@@ -1,0 +1,186 @@
+import { useCallback, useEffect, useState } from "react";
+import "./App.css";
+import "./arrange/arrange.css";
+import "./compose/compose.css";
+import { ArrangeView } from "./arrange/ArrangeView";
+import { ComposeView } from "./compose/ComposeView";
+import { noteNames, type ScaleName, scaleLabel, scales } from "./keys";
+import type { Library } from "./library";
+import { createPlayer, type PlayMode } from "./sequencer";
+import { loadSong, type Song, saveSong } from "./song";
+import { SoundsView } from "./sounds/SoundsView";
+import { UpdateButton } from "./UpdateButton";
+
+type View = "compose" | "arrange" | "sounds";
+
+const viewNames: Record<View, string> = {
+  compose: "Compose",
+  arrange: "Arrange",
+  sounds: "Sounds",
+};
+
+function App() {
+  const [song, setSong] = useState<Song>(loadSong);
+  const [view, setView] = useState<View>("compose");
+  const [sceneId, setSceneId] = useState(() => song.scenes[0]?.id ?? "");
+  const [playing, setPlaying] = useState(false);
+  // Compose loops the open scene; Arrange plays the song. Sounds keeps
+  // whichever you came from, so you can tweak sounds while either plays
+  const [playMode, setPlayMode] = useState<PlayMode>("scene");
+
+  useEffect(() => saveSong(song), [song]);
+
+  const scene = song.scenes.find((s) => s.id === sceneId) ?? song.scenes[0];
+
+  // the player loops whichever scene is open, and hears edits as you make
+  // them, including sound edits over in the Sounds view
+  const [player] = useState(() => createPlayer({ song, scene }));
+  useEffect(() => player.update({ song, scene }), [player, song, scene]);
+  useEffect(() => () => player.stop(), [player]);
+  useEffect(() => player.onEnd(() => setPlaying(false)), [player]);
+
+  const toggle = useCallback(() => {
+    if (player.playing()) player.stop();
+    else player.start(playMode);
+    setPlaying(player.playing());
+  }, [player, playMode]);
+
+  const show = (next: View) => {
+    setView(next);
+    if (next === "compose") setPlayMode("scene");
+    if (next === "arrange") setPlayMode("song");
+  };
+
+  // space plays and stops, unless you're typing or on a control
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      if (
+        (e.target as HTMLElement)?.closest?.("input, textarea, select, button")
+      ) {
+        return;
+      }
+      e.preventDefault();
+      toggle();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [toggle]);
+
+  const setLibrary = (update: (library: Library) => Library) =>
+    setSong((s) => ({ ...s, library: update(s.library) }));
+
+  const tracksUsing = (id: string) =>
+    song.scenes
+      .flatMap((s) => s.tracks)
+      .filter((t) => (t.type === "kit" ? t.kit : t.instrument) === id).length;
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <h1>jamblocks</h1>
+        <nav className="views">
+          {(Object.keys(viewNames) as View[]).map((v) => (
+            <button
+              key={v}
+              type="button"
+              className={view === v ? "selected" : ""}
+              onClick={() => show(v)}
+            >
+              {viewNames[v]}
+            </button>
+          ))}
+        </nav>
+        <span className="spacer" />
+        <UpdateButton />
+        <button
+          type="button"
+          className={playing ? "transport playing" : "transport"}
+          title="Play / stop (space)"
+          onClick={toggle}
+        >
+          {playing
+            ? "■ Stop"
+            : playMode === "song"
+              ? "▶ Play song"
+              : "▶ Play scene"}
+        </button>
+        <label className="bpm">
+          <input
+            type="number"
+            min={40}
+            max={240}
+            value={song.bpm}
+            onChange={(e) => {
+              const bpm = Number(e.target.value);
+              if (bpm >= 20 && bpm <= 300) setSong((s) => ({ ...s, bpm }));
+            }}
+          />
+          <span className="muted">bpm</span>
+        </label>
+        <div className="song-key" title="Song key">
+          <select
+            aria-label="Key root"
+            value={song.key.root}
+            onChange={(e) => {
+              const root = Number(e.target.value);
+              setSong((s) => ({ ...s, key: { ...s.key, root } }));
+            }}
+          >
+            {noteNames.map((name, i) => (
+              <option key={name} value={i}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Key scale"
+            value={song.key.scale}
+            onChange={(e) => {
+              const scale = e.target.value as ScaleName;
+              setSong((s) => ({ ...s, key: { ...s.key, scale } }));
+            }}
+          >
+            {(Object.keys(scales) as ScaleName[]).map((s) => (
+              <option key={s} value={s}>
+                {scaleLabel(s)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </header>
+
+      {view === "arrange" && (
+        <ArrangeView
+          song={song}
+          setSong={setSong}
+          player={player}
+          playing={playing}
+          openScene={(id) => {
+            setSceneId(id);
+            show("compose");
+          }}
+        />
+      )}
+      {view === "compose" && (
+        <ComposeView
+          song={song}
+          setSong={setSong}
+          sceneId={sceneId}
+          setSceneId={setSceneId}
+          player={player}
+          playing={playing}
+        />
+      )}
+      {view === "sounds" && (
+        <SoundsView
+          library={song.library}
+          setLibrary={setLibrary}
+          tracksUsing={tracksUsing}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;

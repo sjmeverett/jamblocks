@@ -1,0 +1,209 @@
+import type { Library } from "./library";
+import {
+  audibleTracks,
+  type Scene,
+  type Song,
+  sceneSteps,
+  stepSeconds,
+  timeline,
+} from "./song";
+import {
+  ctx,
+  kitHz,
+  master,
+  noteHz,
+  playSound,
+  resume,
+  type Stop,
+} from "./synth";
+
+// --- playing single sounds, from the keyboard or a click ---
+
+export function playNote(
+  library: Library,
+  instrumentId: string,
+  note: number,
+  t = ctx.currentTime,
+): Stop {
+  resume();
+  const sound = library.instruments.find((i) => i.id === instrumentId);
+  return sound ? playSound(sound, noteHz(note), master, t) : () => {};
+}
+
+export function playPad(
+  library: Library,
+  kitId: string,
+  padId: string,
+  t = ctx.currentTime,
+): Stop {
+  resume();
+  const pad = library.kits
+    .find((k) => k.id === kitId)
+    ?.pads.find((p) => p.id === padId);
+  const sound = pad && library.instruments.find((i) => i.id === pad.instrument);
+  if (!pad || !sound) return () => {};
+
+  const level = new GainNode(ctx, { gain: pad.gain });
+  level.connect(master);
+  return playSound(sound, kitHz, level, t);
+}
+
+// --- playing a scene on loop, or the whole song ---
+//
+// The usual Web Audio pattern: a timer wakes up often and schedules any
+// steps due in the next little while at exact audio-clock times, so timing
+// doesn't depend on when the timer happens to fire.
+
+const lookahead = 0.12; // seconds of audio scheduled ahead
+const interval = 25; // ms between scheduling passes
+
+// "scene" loops the open scene; "song" plays the arrangement once
+export type PlayMode = "scene" | "song";
+
+type State = { song: Song; scene: Scene | undefined };
+
+export type Position = {
+  scene: string; // the scene being heard
+  step: number; // within that scene
+  songStep: number; // from the start of the song (song mode only)
+};
+
+export type Player = {
+  // call whenever the song or open scene changes; the next pass picks it up,
+  // so edits are heard while it plays
+  update: (state: State) => void;
+  start: (mode: PlayMode) => void;
+  stop: () => void;
+  playing: () => boolean;
+  mode: () => PlayMode;
+  // what's being heard right now, or null when stopped
+  position: () => Position | null;
+  // called when playback stops by itself, at the end of the song
+  onEnd: (listener: () => void) => () => void;
+};
+
+export function createPlayer(initial: State): Player {
+  let state = initial;
+  let mode: PlayMode = "scene";
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let step = 0; // steps since start, not wrapped
+  let nextTime = 0;
+  let endTime: number | undefined; // set once the song has run out
+  const listeners = new Set<() => void>();
+
+  // recently scheduled steps, so position() can say which one is sounding
+  let scheduled: (Position & { time: number })[] = [];
+  // notes that might still be sounding, to cut off on stop
+  let voices: { stop: Stop; until: number }[] = [];
+
+  // which scene, and which step of it, plays at this many steps in
+  const locate = (absolute: number) => {
+    const { song, scene } = state;
+    if (mode === "scene") {
+      return scene && { scene, step: absolute % sceneSteps(scene) };
+    }
+    const block = timeline(song).blocks.find(
+      (b) => absolute >= b.start && absolute < b.start + b.length,
+    );
+    return (
+      block && {
+        scene: block.scene,
+        step: (absolute - block.start) % sceneSteps(block.scene),
+      }
+    );
+  };
+
+  const schedule = (absolute: number, time: number) => {
+    const { song } = state;
+    const at = locate(absolute);
+    if (!at) return false;
+
+    const { scene, step: s } = at;
+    const dur = stepSeconds(song.bpm);
+    scheduled.push({ scene: scene.id, step: s, songStep: absolute, time });
+
+    for (const track of audibleTracks(scene)) {
+      if (track.type === "instrument") {
+        for (const n of track.notes) {
+          if (n.step !== s) continue;
+          const stop = playNote(song.library, track.instrument, n.note, time);
+          const end = time + n.length * dur;
+          stop(end);
+          voices.push({ stop, until: end });
+        }
+      } else {
+        for (const h of track.hits) {
+          if (h.step !== s) continue;
+          const stop = playPad(song.library, track.kit, h.pad, time);
+          voices.push({ stop, until: time + 2 });
+        }
+      }
+    }
+    return true;
+  };
+
+  const halt = () => {
+    clearInterval(timer);
+    timer = undefined;
+    scheduled = [];
+  };
+
+  const tick = () => {
+    const now = ctx.currentTime;
+
+    if (endTime === undefined) {
+      while (nextTime < now + lookahead) {
+        if (!schedule(step, nextTime)) {
+          endTime = nextTime; // the song has run out
+          break;
+        }
+        nextTime += stepSeconds(state.song.bpm);
+        step++;
+      }
+    } else if (now >= endTime) {
+      // the last notes are left to ring out
+      halt();
+      for (const listener of listeners) listener();
+      return;
+    }
+
+    scheduled = scheduled.filter((s) => s.time > now - 0.5);
+    voices = voices.filter((v) => v.until > now);
+  };
+
+  return {
+    update(next) {
+      state = next;
+    },
+    start(next) {
+      if (timer) return;
+      resume();
+      mode = next;
+      step = 0;
+      endTime = undefined;
+      nextTime = ctx.currentTime + 0.05;
+      scheduled = [];
+      timer = setInterval(tick, interval);
+      tick();
+    },
+    stop() {
+      halt();
+      const now = ctx.currentTime;
+      for (const v of voices) v.stop(now);
+      voices = [];
+    },
+    playing: () => timer !== undefined,
+    mode: () => mode,
+    position() {
+      if (!timer) return null;
+      const now = ctx.currentTime;
+      let heard: Position | null = null;
+      for (const s of scheduled) if (s.time <= now) heard = s;
+      return heard;
+    },
+    onEnd(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}

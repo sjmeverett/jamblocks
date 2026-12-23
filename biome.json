@@ -1,0 +1,764 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "ignoreUnknown": false,
+    "includes": ["**", "!deploy/*/templates", "!docs/*/prototype"]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "lineWidth": 80
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        "useTemplate": "off"
+      },
+      "complexity": {
+        "noBannedTypes": "off"
+      },
+      "suspicious": {
+        "noConfusingVoidType": "off"
+      }
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["deploy/platform/vector.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noTemplateCurlyInString": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/tsconfig*.json"],
+      "json": {
+        "parser": {
+          "allowComments": true,
+          "allowTrailingCommas": true
+        }
+      },
+      "formatter": {
+        "enabled": false
+      }
+    },
+    {
+      "includes": [
+        "packages/api/src/**",
+        "packages/api-defs/src/**",
+        "packages/server-common/src/**",
+        "packages/client-common/src/**",
+        "packages/dashboard/src/**",
+        "!**/cms/**",
+        "!**/watch/**",
+        "!**/webhooks/**",
+        "!**/crm/**",
+        "!**/support/**",
+        "!**/src/bin/**",
+        "!packages/server-common/src/db/index.ts",
+        "!packages/dashboard/src/routes/_app/org/$organizationId/projects.tsx",
+        "!packages/dashboard/src/routes/_app/account/notifications.tsx",
+        "!packages/dashboard/src/routeTree.gen.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cms/**",
+                      "@trimsail/content",
+                      "@trimsail/content/**",
+                      "@trimsail/sdk",
+                      "@trimsail/sdk/**"
+                    ],
+                    "message": "The suite area can't import from the CMS area. Register a hook instead, or move the code to the CMS area."
+                  },
+                  {
+                    "group": [
+                      "**/watch/**",
+                      "@trimsail/watch-pages",
+                      "@trimsail/watch-pages/**",
+                      "@trimsail/watch-runner",
+                      "@trimsail/watch-runner/**",
+                      "@trimsail/watch-app",
+                      "@trimsail/watch-app/**"
+                    ],
+                    "message": "The suite area can't import from the Watch area. Register a hook instead, or move the code to the Watch area."
+                  },
+                  {
+                    "group": ["**/webhooks/**"],
+                    "message": "The suite area can't import from the Webhooks area. Register a hook instead, or move the code to the Webhooks area."
+                  },
+                  {
+                    "group": [
+                      "**/logs/**",
+                      "@trimsail/logs-api",
+                      "@trimsail/logs-api/**",
+                      "@trimsail/logs-ingest",
+                      "@trimsail/logs-ingest/**",
+                      "@trimsail/logs-query",
+                      "@trimsail/logs-query/**"
+                    ],
+                    "message": "The suite area can't import from the Logbook area. Register a hook instead, or move the code."
+                  },
+                  {
+                    "group": ["**/crm/**", "@trimsail/crm", "@trimsail/crm/**"],
+                    "message": "The suite area can't import from the CRM area. Register a hook instead, or move the code to the CRM area."
+                  },
+                  {
+                    "group": [
+                      "**/support/**",
+                      "@trimsail/support-portal",
+                      "@trimsail/support-portal/**"
+                    ],
+                    "message": "The suite area can't import from the Support area. Register a hook instead, or move the code to the Support area."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/cms/**",
+        "packages/content/**",
+        "packages/sdk/**",
+        "packages/create-trimsail-site/**",
+        "packages/collab/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/watch/**",
+                      "@trimsail/watch-pages",
+                      "@trimsail/watch-pages/**",
+                      "@trimsail/watch-runner",
+                      "@trimsail/watch-runner/**",
+                      "@trimsail/watch-app",
+                      "@trimsail/watch-app/**"
+                    ],
+                    "message": "The CMS area can't import from the Watch area. Share code through the suite area instead."
+                  },
+                  {
+                    "group": [
+                      "**/logs/**",
+                      "@trimsail/logs-api",
+                      "@trimsail/logs-api/**",
+                      "@trimsail/logs-ingest",
+                      "@trimsail/logs-ingest/**",
+                      "@trimsail/logs-query",
+                      "@trimsail/logs-query/**"
+                    ],
+                    "message": "The CMS area can't import from the Logbook area. Register a hook instead, or move the code."
+                  },
+                  {
+                    "group": [
+                      "**/webhooks/**",
+                      "!**/cms/webhooks/**",
+                      "!**/watch/webhooks/**",
+                      "!**/webhooks/internal.js",
+                      "!**/webhooks/internal.ts",
+                      "!@trimsail/api-defs/webhooks/**",
+                      "!**/components/webhooks/**"
+                    ],
+                    "message": "The CMS area may only import the suite's webhooks API (api/src/webhooks/internal.ts), the shapes in api-defs/src/webhooks/ and the component in dashboard/src/components/webhooks/."
+                  },
+                  {
+                    "group": ["**/crm/**", "@trimsail/crm", "@trimsail/crm/**"],
+                    "message": "The CMS area can't import from the CRM area. Share code through the suite area instead."
+                  },
+                  {
+                    "group": [
+                      "**/support/**",
+                      "**/support-portal/**",
+                      "@trimsail/support-portal",
+                      "@trimsail/support-portal/**"
+                    ],
+                    "message": "The CMS area can't import from the Support area. Share code through the suite area instead."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/api/src/rpc/cms/webhooks/webhooks.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/watch/**",
+                      "@trimsail/watch-pages",
+                      "@trimsail/watch-pages/**",
+                      "@trimsail/watch-runner",
+                      "@trimsail/watch-runner/**",
+                      "@trimsail/watch-app",
+                      "@trimsail/watch-app/**"
+                    ],
+                    "message": "The CMS area can't import from the Watch area. Share code through the suite area instead."
+                  },
+                  {
+                    "group": [
+                      "**/logs/**",
+                      "@trimsail/logs-api",
+                      "@trimsail/logs-api/**",
+                      "@trimsail/logs-ingest",
+                      "@trimsail/logs-ingest/**",
+                      "@trimsail/logs-query",
+                      "@trimsail/logs-query/**"
+                    ],
+                    "message": "The CMS area can't import from the Logbook area. Register a hook instead, or move the code."
+                  },
+                  {
+                    "group": [
+                      "**/webhooks/**",
+                      "!**/cms/webhooks/**",
+                      "!**/watch/webhooks/**",
+                      "!**/webhooks/internal.js",
+                      "!**/webhooks/internal.ts",
+                      "!@trimsail/api-defs/webhooks/**",
+                      "!**/components/webhooks/**",
+                      "!**/webhooks/endpointStateChanged.js",
+                      "!@trimsail/server-common/webhooks/signing"
+                    ],
+                    "message": "The CMS area may only import the suite's webhooks API (api/src/webhooks/internal.ts), the shapes in api-defs/src/webhooks/ and the component in dashboard/src/components/webhooks/."
+                  },
+                  {
+                    "group": ["**/crm/**", "@trimsail/crm", "@trimsail/crm/**"],
+                    "message": "The CMS area can't import from the CRM area. Share code through the suite area instead."
+                  },
+                  {
+                    "group": [
+                      "**/support/**",
+                      "**/support-portal/**",
+                      "@trimsail/support-portal",
+                      "@trimsail/support-portal/**"
+                    ],
+                    "message": "The CMS area can't import from the Support area. Share code through the suite area instead."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/watch/**",
+        "packages/watch-pages/**",
+        "packages/watch-runner/**",
+        "packages/watch-app/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cms/**",
+                      "@trimsail/content",
+                      "@trimsail/content/**",
+                      "@trimsail/sdk",
+                      "@trimsail/sdk/**",
+                      "@trimsail/collab",
+                      "@trimsail/collab/**"
+                    ],
+                    "message": "The Watch area can't import from the CMS area. Share code through the suite area instead."
+                  },
+                  {
+                    "group": [
+                      "**/logs/**",
+                      "@trimsail/logs-api",
+                      "@trimsail/logs-api/**",
+                      "@trimsail/logs-ingest",
+                      "@trimsail/logs-ingest/**",
+                      "@trimsail/logs-query",
+                      "@trimsail/logs-query/**",
+                      "!@trimsail/api-defs/logs/monitorCounts",
+                      "!@trimsail/api-defs/logs/monitorCounts/**"
+                    ],
+                    "message": "The Watch area can't import from the Logbook area. Register a hook instead, or move the code."
+                  },
+                  {
+                    "group": [
+                      "**/webhooks/**",
+                      "!**/cms/webhooks/**",
+                      "!**/watch/webhooks/**",
+                      "!**/webhooks/internal.js",
+                      "!**/webhooks/internal.ts",
+                      "!@trimsail/api-defs/webhooks/**",
+                      "!**/components/webhooks/**"
+                    ],
+                    "message": "The Watch area may only import the suite's webhooks API (api/src/webhooks/internal.ts), the shapes in api-defs/src/webhooks/ and the component in dashboard/src/components/webhooks/."
+                  },
+                  {
+                    "group": ["**/crm/**", "@trimsail/crm", "@trimsail/crm/**"],
+                    "message": "The Watch area can't import from the CRM area. Share code through the suite area instead."
+                  },
+                  {
+                    "group": [
+                      "**/support/**",
+                      "**/support-portal/**",
+                      "@trimsail/support-portal",
+                      "@trimsail/support-portal/**"
+                    ],
+                    "message": "The Watch area can't import from the Support area. Share code through the suite area instead."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/api/src/watch/webhookChannels.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cms/**",
+                      "@trimsail/content",
+                      "@trimsail/content/**",
+                      "@trimsail/sdk",
+                      "@trimsail/sdk/**",
+                      "@trimsail/collab",
+                      "@trimsail/collab/**"
+                    ],
+                    "message": "The Watch area can't import from the CMS area. Share code through the suite area instead."
+                  },
+                  {
+                    "group": [
+                      "**/logs/**",
+                      "@trimsail/logs-api",
+                      "@trimsail/logs-api/**",
+                      "@trimsail/logs-ingest",
+                      "@trimsail/logs-ingest/**",
+                      "@trimsail/logs-query",
+                      "@trimsail/logs-query/**"
+                    ],
+                    "message": "The Watch area can't import from the Logbook area. Register a hook instead, or move the code."
+                  },
+                  {
+                    "group": [
+                      "**/webhooks/**",
+                      "!**/cms/webhooks/**",
+                      "!**/watch/webhooks/**",
+                      "!**/webhooks/internal.js",
+                      "!**/webhooks/internal.ts",
+                      "!@trimsail/api-defs/webhooks/**",
+                      "!**/components/webhooks/**",
+                      "!**/webhooks/endpointStateChanged.js",
+                      "!@trimsail/server-common/webhooks/signing"
+                    ],
+                    "message": "The Watch area may only import the suite's webhooks API (api/src/webhooks/internal.ts), the shapes in api-defs/src/webhooks/ and the component in dashboard/src/components/webhooks/."
+                  },
+                  {
+                    "group": ["**/crm/**", "@trimsail/crm", "@trimsail/crm/**"],
+                    "message": "The Watch area can't import from the CRM area. Share code through the suite area instead."
+                  },
+                  {
+                    "group": [
+                      "**/support/**",
+                      "**/support-portal/**",
+                      "@trimsail/support-portal",
+                      "@trimsail/support-portal/**"
+                    ],
+                    "message": "The Watch area can't import from the Support area. Share code through the suite area instead."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/dashboard/src/routes/_app/watch/route.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cms/**",
+                      "@trimsail/content",
+                      "@trimsail/content/**",
+                      "@trimsail/sdk",
+                      "@trimsail/sdk/**",
+                      "@trimsail/collab",
+                      "@trimsail/collab/**"
+                    ],
+                    "message": "The Watch area can't import from the CMS area. Share code through the suite area instead."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/logs/**",
+        "packages/logs-api/**",
+        "packages/logs-ingest/**",
+        "packages/logs-query/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cms/**",
+                      "@trimsail/content",
+                      "@trimsail/content/**",
+                      "@trimsail/sdk",
+                      "@trimsail/sdk/**",
+                      "@trimsail/collab",
+                      "@trimsail/collab/**"
+                    ],
+                    "message": "The Logbook area can't import from the CMS area. Share code through the suite area instead."
+                  },
+                  {
+                    "group": [
+                      "**/watch/**",
+                      "!**/db/watch/**",
+                      "@trimsail/watch-pages",
+                      "@trimsail/watch-pages/**",
+                      "@trimsail/watch-runner",
+                      "@trimsail/watch-runner/**",
+                      "@trimsail/watch-app",
+                      "@trimsail/watch-app/**"
+                    ],
+                    "message": "The Logbook area can't import Watch code, only its collections in server-common/src/db/watch/. Share code through the suite area or register a hook."
+                  },
+                  {
+                    "group": ["**/crm/**", "@trimsail/crm", "@trimsail/crm/**"],
+                    "message": "The Logbook area can't import from the CRM area. Share code through the suite area instead."
+                  },
+                  {
+                    "group": [
+                      "**/webhooks/**",
+                      "!**/cms/webhooks/**",
+                      "!**/watch/webhooks/**",
+                      "!**/webhooks/internal.js",
+                      "!**/webhooks/internal.ts",
+                      "!@trimsail/api-defs/webhooks/**",
+                      "!**/components/webhooks/**"
+                    ],
+                    "message": "The Logbook area may only import the suite's webhooks API (api/src/webhooks/internal.ts), the shapes in api-defs/src/webhooks/ and the component in dashboard/src/components/webhooks/."
+                  },
+                  {
+                    "group": [
+                      "**/support/**",
+                      "**/support-portal/**",
+                      "@trimsail/support-portal",
+                      "@trimsail/support-portal/**"
+                    ],
+                    "message": "The Logbook area can't import from the Support area. Share code through the suite area instead."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/webhooks/**",
+        "!**/cms/webhooks/**",
+        "!**/watch/webhooks/**",
+        "packages/webhooks-worker/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cms/**",
+                      "@trimsail/content",
+                      "@trimsail/content/**",
+                      "@trimsail/sdk",
+                      "@trimsail/sdk/**",
+                      "@trimsail/collab",
+                      "@trimsail/collab/**"
+                    ],
+                    "message": "The webhooks area can't import from the CMS area. Products register event types and handlers through api/src/webhooks/internal.ts instead."
+                  },
+                  {
+                    "group": [
+                      "**/watch/**",
+                      "!**/watch/testServer.js",
+                      "@trimsail/watch-pages",
+                      "@trimsail/watch-pages/**",
+                      "@trimsail/watch-runner",
+                      "@trimsail/watch-runner/**",
+                      "@trimsail/watch-app",
+                      "@trimsail/watch-app/**"
+                    ],
+                    "message": "The webhooks area can't import from the Watch area. Products register event types and handlers through api/src/webhooks/internal.ts instead."
+                  },
+                  {
+                    "group": [
+                      "**/logs/**",
+                      "@trimsail/logs-api",
+                      "@trimsail/logs-api/**",
+                      "@trimsail/logs-ingest",
+                      "@trimsail/logs-ingest/**",
+                      "@trimsail/logs-query",
+                      "@trimsail/logs-query/**"
+                    ],
+                    "message": "The webhooks area can't import from the Logbook area. Products register event types and handlers through api/src/webhooks/internal.ts instead."
+                  },
+                  {
+                    "group": ["**/crm/**", "@trimsail/crm", "@trimsail/crm/**"],
+                    "message": "The webhooks area can't import from the CRM area. Products register event types and handlers through api/src/webhooks/internal.ts instead."
+                  },
+                  {
+                    "group": [
+                      "**/support/**",
+                      "**/support-portal/**",
+                      "@trimsail/support-portal",
+                      "@trimsail/support-portal/**"
+                    ],
+                    "message": "The webhooks area can't import from the Support area. Products register event types and handlers through api/src/webhooks/internal.ts instead."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/crm/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cms/**",
+                      "@trimsail/content",
+                      "@trimsail/content/**",
+                      "@trimsail/sdk",
+                      "@trimsail/sdk/**",
+                      "@trimsail/collab",
+                      "@trimsail/collab/**"
+                    ],
+                    "message": "The CRM area can't import from the CMS area. Share code through the suite area instead."
+                  },
+                  {
+                    "group": [
+                      "**/watch/**",
+                      "@trimsail/watch-pages",
+                      "@trimsail/watch-pages/**",
+                      "@trimsail/watch-runner",
+                      "@trimsail/watch-runner/**",
+                      "@trimsail/watch-app",
+                      "@trimsail/watch-app/**"
+                    ],
+                    "message": "The CRM area can't import from the Watch area. Share code through the suite area instead."
+                  },
+                  {
+                    "group": [
+                      "**/logs/**",
+                      "@trimsail/logs-api",
+                      "@trimsail/logs-api/**",
+                      "@trimsail/logs-ingest",
+                      "@trimsail/logs-ingest/**",
+                      "@trimsail/logs-query",
+                      "@trimsail/logs-query/**"
+                    ],
+                    "message": "The CRM area can't import from the Logbook area. Share code through the suite area instead."
+                  },
+                  {
+                    "group": [
+                      "**/webhooks/**",
+                      "!**/cms/webhooks/**",
+                      "!**/watch/webhooks/**",
+                      "!**/webhooks/internal.js",
+                      "!**/webhooks/internal.ts",
+                      "!@trimsail/api-defs/webhooks/**",
+                      "!**/components/webhooks/**"
+                    ],
+                    "message": "The CRM area may only import the suite's webhooks API (api/src/webhooks/internal.ts), the shapes in api-defs/src/webhooks/ and the component in dashboard/src/components/webhooks/."
+                  },
+                  {
+                    "group": [
+                      "**/support/**",
+                      "**/support-portal/**",
+                      "@trimsail/support-portal",
+                      "@trimsail/support-portal/**"
+                    ],
+                    "message": "The CRM area can't import from the Support area. Share code through the suite area instead."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/support/**", "packages/support-portal/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/cms/**",
+                      "@trimsail/content",
+                      "@trimsail/content/**",
+                      "@trimsail/sdk",
+                      "@trimsail/sdk/**",
+                      "@trimsail/collab",
+                      "@trimsail/collab/**",
+                      "**/watch/**",
+                      "@trimsail/watch-pages",
+                      "@trimsail/watch-pages/**",
+                      "@trimsail/watch-runner",
+                      "@trimsail/watch-runner/**",
+                      "@trimsail/watch-app",
+                      "@trimsail/watch-app/**",
+                      "**/logs/**",
+                      "@trimsail/logs-api",
+                      "@trimsail/logs-api/**",
+                      "@trimsail/logs-ingest",
+                      "@trimsail/logs-ingest/**",
+                      "@trimsail/logs-query",
+                      "@trimsail/logs-query/**",
+                      "**/webhooks/**",
+                      "!**/webhooks/internal.js",
+                      "!**/webhooks/internal.ts",
+                      "!@trimsail/api-defs/webhooks/**",
+                      "!**/components/webhooks/**",
+                      "**/crm/**",
+                      "@trimsail/crm",
+                      "@trimsail/crm/**",
+                      "@trimsail/support-portal",
+                      "@trimsail/support-portal/**"
+                    ],
+                    "message": "The Support area can't import from another product area. Share code through the suite area instead, and import Webhooks only through api/src/webhooks/internal.ts, the shapes in api-defs/webhooks and the component in dashboard/src/components/webhooks/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.astro"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off",
+            "noUnusedImports": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/dashboard/src/routeTree.gen.ts"],
+      "linter": {
+        "enabled": false
+      },
+      "formatter": {
+        "enabled": false
+      },
+      "assist": {
+        "enabled": false
+      }
+    },
+    {
+      "includes": [
+        "packages/sdk/src/bin/trimsail.ts",
+        "packages/sdk/src/cli/crm/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    }
+  ]
+}

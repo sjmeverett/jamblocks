@@ -1,0 +1,376 @@
+import { useEffect, useRef, useState } from "react";
+import { sceneColor } from "../arrange/colors";
+import {
+  homeRow,
+  keyboardNotes,
+  maxOctave,
+  minOctave,
+  octaveRange,
+  topRow,
+} from "../keys";
+import { ask } from "../platform";
+import { type Player, playNote, playPad } from "../sequencer";
+import {
+  newScene,
+  newTrack,
+  type Scene,
+  type Song,
+  sceneSteps,
+  type Track,
+  uid,
+} from "../song";
+import { connectToKeyboard, ctx, type PlayFn } from "../synth";
+import { TrackDeck } from "./TrackDeck";
+
+// kit pads go on the home row first, then the row above
+const padKeys = [...homeRow, ...topRow];
+
+type Props = {
+  song: Song;
+  setSong: (update: (song: Song) => Song) => void;
+  sceneId: string;
+  setSceneId: (id: string) => void;
+  player: Player;
+  playing: boolean;
+};
+
+export function ComposeView({
+  song,
+  setSong,
+  sceneId,
+  setSceneId,
+  player,
+  playing,
+}: Props) {
+  const scene = song.scenes.find((s) => s.id === sceneId) ?? song.scenes[0];
+  const [activeId, setActiveId] = useState(scene?.tracks[0]?.id ?? "");
+  const [renaming, setRenaming] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+
+  // the active track, or the scene's first if it's in another scene
+  const active =
+    scene?.tracks.find((t) => t.id === activeId) ?? scene?.tracks[0];
+
+  // --- playhead: one CSS variable, updated every frame while playing. It
+  // only shows when the scene being heard is the one open here; the tab of
+  // whichever scene is playing gets a marker, for when the song plays ---
+
+  const openId = scene?.id;
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const show = (heard: string | undefined, step: number) => {
+      el.style.setProperty("--step", String(heard === openId ? step : -1));
+      for (const tab of el.querySelectorAll<HTMLElement>(".tab[data-scene]")) {
+        tab.classList.toggle("live", tab.dataset.scene === heard);
+      }
+    };
+    if (!playing) {
+      show(undefined, -1);
+      return;
+    }
+    let frame = requestAnimationFrame(function update() {
+      const at = player.position();
+      show(at?.scene, at?.step ?? -1);
+      frame = requestAnimationFrame(update);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [playing, player, openId]);
+
+  // --- edits ---
+
+  const updateScene = (update: (scene: Scene) => Scene) =>
+    setSong((s) => ({
+      ...s,
+      scenes: s.scenes.map((x) => (x.id === scene.id ? update(x) : x)),
+    }));
+
+  const updateTrack = (track: Track) =>
+    updateScene((s) => ({
+      ...s,
+      tracks: s.tracks.map((t) => (t.id === track.id ? track : t)),
+    }));
+
+  // --- keyboard: plays the active track, never writes notes ---
+
+  const voice = useRef<Record<string, PlayFn>>({});
+  useEffect(() => {
+    const lib = song.library;
+    if (active?.type === "instrument") {
+      // the same notes the piano roll shows, so the keys match its rows
+      const octave =
+        (by: number): PlayFn =>
+        () => {
+          const next = active.octave + by;
+          if (next >= minOctave && next <= maxOctave) {
+            updateTrack({ ...active, octave: next });
+          }
+          return () => {};
+        };
+      voice.current = {
+        ...Object.fromEntries(
+          keyboardNotes(song.key, active.octave).map(({ note, code }) => [
+            code,
+            (_out, t) => playNote(lib, active.instrument, note, t),
+          ]),
+        ),
+        KeyZ: octave(-1),
+        KeyX: octave(1),
+      };
+    } else if (active?.type === "kit") {
+      const pads = lib.kits.find((k) => k.id === active.kit)?.pads ?? [];
+      voice.current = Object.fromEntries(
+        pads
+          .slice(0, padKeys.length)
+          .map((p, i) => [
+            padKeys[i],
+            (_out, t) => playPad(lib, active.kit, p.id, t),
+          ]),
+      );
+    } else {
+      voice.current = {};
+    }
+  });
+
+  useEffect(() => connectToKeyboard(() => voice.current), []);
+
+  const addTrack = (type: Track["type"]) => {
+    const sound =
+      type === "kit"
+        ? song.library.kits[0]
+        : song.library.instruments.find((i) => i.kind === "tuned");
+    if (!sound) return;
+    const track = newTrack(type, sound.id);
+    updateScene((s) => ({ ...s, tracks: [...s.tracks, track] }));
+    setActiveId(track.id);
+  };
+
+  const addScene = (from?: Scene) => {
+    const fresh: Scene = from
+      ? {
+          ...structuredClone(from),
+          id: uid("scene"),
+          name: `${from.name} copy`,
+          tracks: from.tracks.map((t) => ({
+            ...structuredClone(t),
+            id: uid("track"),
+          })),
+        }
+      : newScene(`Scene ${song.scenes.length + 1}`);
+    setSong((s) => {
+      const at = s.scenes.findIndex((x) => x.id === scene?.id);
+      return { ...s, scenes: s.scenes.toSpliced(at + 1, 0, fresh) };
+    });
+    setSceneId(fresh.id);
+  };
+
+  const deleteScene = async () => {
+    if (song.scenes.length < 2) return;
+    const uses = song.arrangement.filter((e) => e.scene === scene.id).length;
+    const warning = uses
+      ? `\n\nIt's used ${uses} time${uses === 1 ? "" : "s"} in the song, which will be removed too.`
+      : "";
+    if (
+      !(await ask(
+        `Delete the scene “${scene.name}” and all its tracks?${warning}`,
+        "Delete",
+      ))
+    ) {
+      return;
+    }
+    const index = song.scenes.indexOf(scene);
+    const rest = song.scenes.filter((s) => s.id !== scene.id);
+    setSong((s) => ({
+      ...s,
+      scenes: s.scenes.filter((x) => x.id !== scene.id),
+      arrangement: s.arrangement.filter((e) => e.scene !== scene.id),
+    }));
+    setSceneId(rest[Math.max(0, index - 1)].id);
+  };
+
+  if (!scene) {
+    return (
+      <div className="compose empty">
+        <button type="button" onClick={() => addScene()}>
+          + New scene
+        </button>
+      </div>
+    );
+  }
+
+  const steps = sceneSteps(scene);
+
+  return (
+    <div className={playing ? "compose playing" : "compose"} ref={root}>
+      <nav className="scenes">
+        <div className="tabs" role="tablist">
+          {song.scenes.map((s) =>
+            s.id === scene.id && renaming ? (
+              <input
+                key={s.id}
+                className="tab"
+                aria-label="Scene name"
+                // biome-ignore lint/a11y/noAutofocus: appears in answer to a double-click
+                autoFocus
+                defaultValue={s.name}
+                onFocus={(e) => e.target.select()}
+                onBlur={(e) => {
+                  const name = e.target.value.trim() || s.name;
+                  updateScene((x) => ({ ...x, name }));
+                  setRenaming(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                  if (e.key === "Escape") setRenaming(false);
+                }}
+              />
+            ) : (
+              <button
+                key={s.id}
+                type="button"
+                role="tab"
+                aria-selected={s.id === scene.id}
+                className={s.id === scene.id ? "tab selected" : "tab"}
+                data-scene={s.id}
+                style={
+                  {
+                    "--scene": sceneColor(song.scenes.indexOf(s)),
+                  } as React.CSSProperties
+                }
+                title="Double-click to rename"
+                onClick={() => setSceneId(s.id)}
+                onDoubleClick={() => setRenaming(true)}
+              >
+                {s.name}
+              </button>
+            ),
+          )}
+          <button
+            type="button"
+            className="tab add"
+            title="New scene"
+            onClick={() => addScene()}
+          >
+            +
+          </button>
+        </div>
+
+        <div className="scene-tools">
+          <span className="muted">Length</span>
+          <button
+            type="button"
+            disabled={scene.bars <= 1}
+            onClick={() => updateScene((s) => ({ ...s, bars: s.bars - 1 }))}
+          >
+            −
+          </button>
+          <span className="bars">
+            {scene.bars} bar{scene.bars === 1 ? "" : "s"}
+          </span>
+          <button
+            type="button"
+            disabled={scene.bars >= 16}
+            onClick={() => updateScene((s) => ({ ...s, bars: s.bars + 1 }))}
+          >
+            +
+          </button>
+          <button type="button" onClick={() => addScene(scene)}>
+            Duplicate
+          </button>
+          <button
+            type="button"
+            className="danger"
+            disabled={song.scenes.length < 2}
+            onClick={deleteScene}
+          >
+            Delete
+          </button>
+        </div>
+      </nav>
+
+      <div className="tracks">
+        {scene.tracks.map((track) => (
+          <TrackDeck
+            key={track.id}
+            playing={playing}
+            track={track}
+            library={song.library}
+            steps={steps}
+            active={track.id === active?.id}
+            songKey={song.key}
+            padKeys={padKeys}
+            onActivate={() => setActiveId(track.id)}
+            onChange={updateTrack}
+            onRemove={() =>
+              updateScene((s) => ({
+                ...s,
+                tracks: s.tracks.filter((t) => t.id !== track.id),
+              }))
+            }
+            playNote={(instrument, note) =>
+              // a short blip, released straight away
+              playNote(song.library, instrument, note)(ctx.currentTime + 0.25)
+            }
+            playPad={(kit, pad) => playPad(song.library, kit, pad)}
+          />
+        ))}
+
+        {scene.tracks.length === 0 && (
+          <p className="empty muted">
+            This scene is empty. Add a kit or an instrument.
+          </p>
+        )}
+
+        <div className="add-tracks">
+          <button
+            type="button"
+            onClick={() => addTrack("kit")}
+            disabled={!song.library.kits.length}
+          >
+            + Kit
+          </button>
+          <button type="button" onClick={() => addTrack("instrument")}>
+            + Instrument
+          </button>
+        </div>
+      </div>
+
+      <footer className="keys">
+        <div className="keys-row">
+          {active?.type === "instrument" && (
+            <>
+              <span className="muted">Keys</span>
+              <span>
+                <kbd>A</kbd> row plays the lower octave, <kbd>Q</kbd> row the
+                upper, both from the root:{" "}
+                <strong>{octaveRange(song.key, active.octave)}</strong>
+              </span>
+              <span className="muted">
+                <kbd>Z</kbd>/<kbd>X</kbd> move octaves
+              </span>
+            </>
+          )}
+          {active?.type === "kit" && (
+            <>
+              <span className="muted">Keys</span>
+              <span>
+                <kbd>A</kbd>–<kbd>;</kbd> then <kbd>Q</kbd>–<kbd>P</kbd> play
+                the pads
+              </span>
+            </>
+          )}
+          {!active && (
+            <span className="muted">
+              Add a track to play it from the keyboard.
+            </span>
+          )}
+          <span className="spacer" />
+          <span className="muted">
+            Click the grid to add notes · drag to lengthen or move · click a
+            note to remove it
+          </span>
+        </div>
+      </footer>
+    </div>
+  );
+}
