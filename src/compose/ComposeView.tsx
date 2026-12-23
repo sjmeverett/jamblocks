@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { sceneColor } from "../arrange/colors";
+import { type Mix, mixOf, trackOut } from "../engine/mixer";
 import { type Player, playNote, playPad } from "../engine/sequencer";
 import {
   lengthenScene,
@@ -28,6 +29,10 @@ import { TrackDeck } from "./TrackDeck";
 
 // kit pads go on the home row first, then the row above
 const padKeys = [...homeRow, ...topRow];
+
+// how far one press of a mix key moves its slider
+const mixStep = 2; // decibels
+const swingStep = 0.1;
 
 type Props = {
   song: Song;
@@ -149,6 +154,41 @@ export function ComposeView({
   useEffect(() => {
     const lib = song.library;
     const sceneId = scene?.id ?? "";
+
+    // the bottom row nudges the open track's mix strip, a pair of keys for
+    // each slider: the left one down, the right one up (like Z/X for octaves)
+    const nudge =
+      (change: (track: Track) => Track): PlayFn =>
+      () => {
+        if (active) updateTrack(change(active));
+        return () => {};
+      };
+    const clamp = (v: number, lo: number, hi: number) =>
+      Math.min(hi, Math.max(lo, v));
+    const mixKey = (band: keyof Mix, by: number, lo: number, hi: number) =>
+      nudge((t) => {
+        const mix = mixOf(t);
+        return { ...t, mix: { ...mix, [band]: clamp(mix[band] + by, lo, hi) } };
+      });
+    const swingKey = (by: number) =>
+      nudge((t) => ({
+        ...t,
+        swing: clamp(Math.round(((t.swing ?? 0) + by) * 100) / 100, 0, 1),
+      }));
+    const mixKeys: Record<string, PlayFn> = active
+      ? {
+          KeyC: mixKey("low", -mixStep, -12, 12),
+          KeyV: mixKey("low", mixStep, -12, 12),
+          KeyB: mixKey("mid", -mixStep, -12, 12),
+          KeyN: mixKey("mid", mixStep, -12, 12),
+          KeyM: mixKey("high", -mixStep, -12, 12),
+          Comma: mixKey("high", mixStep, -12, 12),
+          Period: swingKey(-swingStep),
+          Slash: swingKey(swingStep),
+          BracketLeft: mixKey("gain", -mixStep, -24, 6),
+          BracketRight: mixKey("gain", mixStep, -24, 6),
+        }
+      : {};
     if (active?.type === "instrument") {
       // the same notes the piano roll shows, so the keys match its rows
       const octave =
@@ -169,7 +209,14 @@ export function ComposeView({
                     [
                       code,
                       recordable(
-                        (_out, t) => playNote(lib, active.instrument, note, t),
+                        (_out, t) =>
+                          playNote(
+                            lib,
+                            active.instrument,
+                            note,
+                            t,
+                            trackOut(active),
+                          ),
                         (step) => {
                           const same = (n: Note) =>
                             n.step === step && n.row === row;
@@ -204,24 +251,28 @@ export function ComposeView({
         ),
         KeyZ: octave(-1),
         KeyX: octave(1),
+        ...mixKeys,
       };
     } else if (active?.type === "kit") {
       const pads = lib.kits.find((k) => k.id === active.kit)?.pads ?? [];
-      voice.current = Object.fromEntries(
-        pads.slice(0, padKeys.length).map((p, i) => [
-          padKeys[i],
-          recordable(
-            (_out, t) => playPad(lib, active.kit, p.id, t),
-            (step) =>
-              editTrack(sceneId, active.id, (tr) =>
-                tr.type !== "kit" ||
-                tr.hits.some((h) => h.step === step && h.pad === p.id)
-                  ? tr
-                  : { ...tr, hits: [...tr.hits, { step, pad: p.id }] },
-              ),
-          ),
-        ]),
-      );
+      voice.current = {
+        ...mixKeys,
+        ...Object.fromEntries(
+          pads.slice(0, padKeys.length).map((p, i) => [
+            padKeys[i],
+            recordable(
+              (_out, t) => playPad(lib, active.kit, p.id, t, trackOut(active)),
+              (step) =>
+                editTrack(sceneId, active.id, (tr) =>
+                  tr.type !== "kit" ||
+                  tr.hits.some((h) => h.step === step && h.pad === p.id)
+                    ? tr
+                    : { ...tr, hits: [...tr.hits, { step, pad: p.id }] },
+                ),
+            ),
+          ]),
+        ),
+      };
     } else {
       voice.current = {};
     }
@@ -411,11 +462,20 @@ export function ComposeView({
                 tracks: s.tracks.filter((t) => t.id !== track.id),
               }))
             }
+            // through the track's own channel, so its mix is heard
             playNote={(instrument, note) =>
               // a short blip, released straight away
-              playNote(song.library, instrument, note)(ctx.currentTime + 0.25)
+              playNote(
+                song.library,
+                instrument,
+                note,
+                undefined,
+                trackOut(track),
+              )(ctx.currentTime + 0.25)
             }
-            playPad={(kit, pad) => playPad(song.library, kit, pad)}
+            playPad={(kit, pad) =>
+              playPad(song.library, kit, pad, undefined, trackOut(track))
+            }
           />
         ))}
 
@@ -458,6 +518,7 @@ export function ComposeView({
               <span className="muted">
                 <kbd>Z</kbd>/<kbd>X</kbd> move octaves
               </span>
+              <MixKeys />
             </>
           )}
           {active?.type === "kit" && (
@@ -467,6 +528,7 @@ export function ComposeView({
                 <kbd>A</kbd>–<kbd>;</kbd> then <kbd>Q</kbd>–<kbd>P</kbd> play
                 the pads
               </span>
+              <MixKeys />
             </>
           )}
           {!active && (
@@ -482,5 +544,23 @@ export function ComposeView({
         </div>
       </footer>
     </div>
+  );
+}
+
+// the mix keys, for the footer: each pair turns a slider down and up
+function MixKeys() {
+  const pair = (down: string, up: string, what: string) => (
+    <span>
+      <kbd>{down}</kbd>/<kbd>{up}</kbd> {what}
+    </span>
+  );
+  return (
+    <span className="muted mix-keys">
+      {pair("C", "V", "low")}
+      {pair("B", "N", "mid")}
+      {pair("M", ",", "high")}
+      {pair(".", "/", "swing")}
+      {pair("[", "]", "gain")}
+    </span>
   );
 }

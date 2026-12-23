@@ -1,4 +1,4 @@
-import { ctx, master, onNewContext } from "./synth";
+import { ctx, master } from "./synth";
 
 // --- output effects: the song's echo and sidechain ---
 //
@@ -35,52 +35,76 @@ export const effectsOf = (song: { effects?: Partial<Effects> }): Effects => ({
   echo: { ...defaultEffects.echo, ...song.effects?.echo },
 });
 
-// the buses are rebuilt along with the audio context (see restartAudio),
-// so they're `let` and read whenever something plays
-export let instrumentBus: GainNode;
-export let drumBus: GainNode;
-let duck: GainNode;
-let echoSend: GainNode;
-let delay: DelayNode;
-let feedback: GainNode;
+// Each audio context gets its own set of buses, made the first time
+// anything plays on it: the speakers' context, a fresh one after a restart
+// (see restartAudio), or an offline one for an export. So whichever context
+// is current, sounds find the buses that belong to it
+
+type Graph = {
+  instruments: GainNode;
+  drums: GainNode;
+  duck: GainNode;
+  echoSend: GainNode;
+  delay: DelayNode;
+  feedback: GainNode;
+};
+
+const graphs = new WeakMap<BaseAudioContext, Graph>();
 
 let ducking = false;
 let last: { effects: Effects; bpm: number } | undefined;
 
-function build() {
-  instrumentBus = new GainNode(ctx);
-  drumBus = new GainNode(ctx);
-  duck = new GainNode(ctx);
-  echoSend = new GainNode(ctx, { gain: 0 });
-  delay = new DelayNode(ctx, { maxDelayTime: 2 });
-  feedback = new GainNode(ctx, { gain: 0 });
+function graph(): Graph {
+  let g = graphs.get(ctx);
+  if (!g) {
+    g = build();
+    graphs.set(ctx, g);
+    if (last) set(g, last.effects, last.bpm);
+  }
+  return g;
+}
+
+function build(): Graph {
+  const g = {
+    instruments: new GainNode(ctx),
+    drums: new GainNode(ctx),
+    duck: new GainNode(ctx),
+    echoSend: new GainNode(ctx, { gain: 0 }),
+    delay: new DelayNode(ctx, { maxDelayTime: 2 }),
+    feedback: new GainNode(ctx, { gain: 0 }),
+  };
   // a little darker each time round, like a tape echo
   const tone = new BiquadFilterNode(ctx, {
     type: "lowpass",
     frequency: 3500,
   });
 
-  instrumentBus.connect(duck);
-  instrumentBus.connect(echoSend).connect(delay).connect(tone).connect(duck);
-  tone.connect(feedback).connect(delay);
-  duck.connect(master);
-  drumBus.connect(master);
-
-  if (last) applyEffects(last.effects, last.bpm);
+  g.instruments.connect(g.duck);
+  g.instruments.connect(g.echoSend).connect(g.delay).connect(tone);
+  tone.connect(g.duck);
+  tone.connect(g.feedback).connect(g.delay);
+  g.duck.connect(master);
+  g.drums.connect(master);
+  return g;
 }
 
-build();
-onNewContext(build);
+// where instrument tracks and kit tracks play into
+export const instrumentBus = () => graph().instruments;
+export const drumBus = () => graph().drums;
+
+function set(g: Graph, effects: Effects, bpm: number) {
+  const now = ctx.currentTime;
+  const { echo } = effects;
+  const step = 60 / bpm / 4;
+  g.echoSend.gain.setTargetAtTime(echo.on ? echo.mix : 0, now, 0.02);
+  g.delay.delayTime.setTargetAtTime(Math.min(echo.steps * step, 2), now, 0.02);
+  g.feedback.gain.setTargetAtTime(Math.min(echo.feedback, 0.9), now, 0.02);
+}
 
 // call when the song's effects or tempo change
 export function applyEffects(effects: Effects, bpm: number) {
   last = { effects, bpm };
-  const now = ctx.currentTime;
-  const { echo } = effects;
-  const step = 60 / bpm / 4;
-  echoSend.gain.setTargetAtTime(echo.on ? echo.mix : 0, now, 0.02);
-  delay.delayTime.setTargetAtTime(Math.min(echo.steps * step, 2), now, 0.02);
-  feedback.gain.setTargetAtTime(Math.min(echo.feedback, 0.9), now, 0.02);
+  set(graph(), effects, bpm);
   ducking = effects.sidechain;
   if (!ducking) resetDuck();
 }
@@ -90,6 +114,7 @@ export function applyEffects(effects: Effects, bpm: number) {
 export function duckAt(time: number, bpm: number) {
   if (!ducking) return;
   const recover = (60 / bpm) * 0.5;
+  const { duck } = graph();
   duck.gain.cancelScheduledValues(time);
   duck.gain.setTargetAtTime(0.2, time, 0.004);
   duck.gain.setTargetAtTime(1, time + 0.02, recover / 3);
@@ -98,6 +123,7 @@ export function duckAt(time: number, bpm: number) {
 // back to full straight away, for when playback stops mid-dip
 export function resetDuck() {
   const now = ctx.currentTime;
+  const { duck } = graph();
   duck.gain.cancelScheduledValues(now);
   duck.gain.setTargetAtTime(1, now, 0.01);
 }

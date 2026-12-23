@@ -2,6 +2,7 @@ import { useState } from "react";
 import { surpriseBass } from "../engine/bass";
 import { surpriseBeat } from "../engine/groove";
 import type { Library } from "../engine/library";
+import { type Mix, mixOf } from "../engine/mixer";
 import type { SongKey } from "../engine/music";
 import { stepsPerBar, switchKit, type Track } from "../engine/song";
 import { maxOctave, minOctave, octaveRange, trackRowList } from "../keyboard";
@@ -225,29 +226,6 @@ export function TrackDeck({
             Clear
           </button>
         )}
-        {active && (
-          // biome-ignore lint/a11y/useKeyWithClickEvents: only stops clicks reaching the header
-          <label
-            className="swing"
-            title="Swing: plays every other sixteenth a little late, for a shuffle"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <span>Swing</span>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={Math.round((track.swing ?? 0) * 100)}
-              onChange={(e) =>
-                onChange({ ...track, swing: Number(e.target.value) / 100 })
-              }
-            />
-            <span className="amount">
-              {Math.round((track.swing ?? 0) * 100)}%
-            </span>
-          </label>
-        )}
         {active && surprised && (
           <span className="surprise-style">{surprise.style}</span>
         )}
@@ -268,6 +246,8 @@ export function TrackDeck({
           <path d={active ? "M2 4l4 4 4-4" : "M4 2l4 4-4 4"} />
         </svg>
       </header>
+
+      {active && <MixStrip track={track} onChange={onChange} />}
 
       {active && track.type === "instrument" && (
         <PianoRoll
@@ -302,6 +282,103 @@ export function TrackDeck({
         </p>
       )}
     </section>
+  );
+}
+
+// the open track's feel and sound: swing, then its channel on the mixer.
+// Double-click a slider to put it back to the middle
+function MixStrip({
+  track,
+  onChange,
+}: {
+  track: Track;
+  onChange: (track: Track) => void;
+}) {
+  const mix = mixOf(track);
+  const setMix = (patch: Partial<Mix>) =>
+    onChange({ ...track, mix: { ...mix, ...patch } });
+
+  const slider = (
+    label: string,
+    title: string,
+    value: number,
+    min: number,
+    max: number,
+    reset: number,
+    show: (v: number) => string,
+    set: (v: number) => void,
+  ) => (
+    <label className="mix-control" title={title}>
+      <span>{label}</span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={1}
+        value={value}
+        onChange={(e) => set(Number(e.target.value))}
+        onDoubleClick={() => set(reset)}
+      />
+      <span className="amount">{show(value)}</span>
+    </label>
+  );
+
+  const db = (v: number) => (v > 0 ? `+${v}` : `${v}`);
+
+  return (
+    <div className="mix-strip">
+      {slider(
+        "Swing",
+        "Plays every other sixteenth a little late, for a shuffle (. and /)",
+        Math.round((track.swing ?? 0) * 100),
+        0,
+        100,
+        0,
+        (v) => `${v}%`,
+        (v) => onChange({ ...track, swing: v / 100 }),
+      )}
+      <span className="mix-gap" />
+      {slider(
+        "Gain",
+        "How loud this track is, in decibels ([ and ])",
+        mix.gain,
+        -24,
+        6,
+        0,
+        db,
+        (gain) => setMix({ gain }),
+      )}
+      {slider(
+        "Low",
+        "Bass: the boom and thump, under 200 Hz (C and V)",
+        mix.low,
+        -12,
+        12,
+        0,
+        db,
+        (low) => setMix({ low }),
+      )}
+      {slider(
+        "Mid",
+        "The middle, around 1 kHz (B and N)",
+        mix.mid,
+        -12,
+        12,
+        0,
+        db,
+        (mid) => setMix({ mid }),
+      )}
+      {slider(
+        "High",
+        "Treble: the fizz and sparkle, over 3 kHz (M and ,)",
+        mix.high,
+        -12,
+        12,
+        0,
+        db,
+        (high) => setMix({ high }),
+      )}
+    </div>
   );
 }
 

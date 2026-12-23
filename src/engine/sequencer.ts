@@ -6,6 +6,7 @@ import {
   resetDuck,
 } from "./effects";
 import type { Library } from "./library";
+import { trackOut } from "./mixer";
 import { rowNote } from "./music";
 import {
   audibleTracks,
@@ -36,10 +37,12 @@ export function playNote(
   instrumentId: string,
   note: number,
   t = ctx.currentTime,
+  // a track's mixer channel (see trackOut); straight to the bus otherwise
+  out: AudioNode = instrumentBus(),
 ): Stop {
   resume();
   const sound = library.instruments.find((i) => i.id === instrumentId);
-  return sound ? playSound(sound, noteHz(note), instrumentBus, t) : () => {};
+  return sound ? playSound(sound, noteHz(note), out, t) : () => {};
 }
 
 export function playPad(
@@ -47,6 +50,7 @@ export function playPad(
   kitId: string,
   padId: string,
   t = ctx.currentTime,
+  out: AudioNode = drumBus(),
 ): Stop {
   resume();
   const pad = library.kits
@@ -56,7 +60,7 @@ export function playPad(
   if (!pad || !sound) return () => {};
 
   const level = new GainNode(ctx, { gain: pad.gain });
-  level.connect(drumBus);
+  level.connect(out);
   return playSound(sound, kitHz, level, t);
 }
 
@@ -80,11 +84,12 @@ export function playStep(
   for (const track of audibleTracks(scene)) {
     // off-beats sound late on a swung track
     const swung = time + swingDelay(s, track.swing) * dur;
+    const out = trackOut(track);
     if (track.type === "instrument") {
       for (const n of track.notes) {
         if (n.step !== s) continue;
         const note = rowNote(song.key, track.octave, n.row);
-        const stop = playNote(song.library, track.instrument, note, swung);
+        const stop = playNote(song.library, track.instrument, note, swung, out);
         const end = swung + n.length * dur;
         stop(end);
         voices.push({ stop, until: end });
@@ -96,7 +101,7 @@ export function playStep(
       for (const h of track.hits) {
         if (h.step !== s) continue;
         if (sidechain && h.pad === kick) duckAt(swung, song.bpm);
-        const stop = playPad(song.library, track.kit, h.pad, swung);
+        const stop = playPad(song.library, track.kit, h.pad, swung, out);
         voices.push({ stop, until: swung + 2 });
       }
     }

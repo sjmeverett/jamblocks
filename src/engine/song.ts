@@ -1,5 +1,6 @@
 import type { Effects } from "./effects";
 import { type Library, parseLibrary } from "./library";
+import type { Mix } from "./mixer";
 import { nearestRow, type SongKey } from "./music";
 import starter from "./starter.json";
 
@@ -39,6 +40,9 @@ type TrackBase = {
   // 0 plays straight; up to 1 pushes every other sixteenth late, by up to
   // half a step, for a shuffle. Missing in older songs, which play straight
   swing?: number;
+  // the track's channel on the mixer: gain and three-band EQ, in decibels.
+  // Missing means flat
+  mix?: Mix;
 };
 
 export type InstrumentTrack = TrackBase & {
