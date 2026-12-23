@@ -8,8 +8,8 @@ const rowHeight = 22;
 type Props = {
   notes: Note[];
   steps: number;
-  // the notes that get a row, low to high, with the key that plays each
-  rows: { note: number; code: string }[];
+  // the track's rows, low to high: the note each plays and its key
+  rows: { row: number; note: number; code?: string }[];
   songKey: SongKey;
   onChange: (notes: Note[]) => void;
   audition: (note: number) => void; // clicking a row's name
@@ -20,14 +20,14 @@ type Drag = {
   mode: "create" | "resize" | "move";
   index: number;
   base: Note[]; // the notes as they were when the drag began
-  from: { step: number; row: number };
+  from: { step: number; line: number };
   moved: boolean;
 };
 
 export function PianoRoll({
   notes,
   steps,
-  rows: ascending,
+  rows,
   songKey,
   onChange,
   audition,
@@ -37,18 +37,20 @@ export function PianoRoll({
   const drag = useRef<Drag | null>(null);
   const lastLength = useRef(1); // new notes copy the last length you drew
 
-  // highest at the top
-  const rows = ascending.toReversed();
-  const rowOf = new Map(rows.map((r, i) => [r.note, i]));
+  // drawn highest first: a row's line on screen counts down from the top
+  const top = rows.length - 1;
+  const lineOf = (row: number) => top - row;
+  const clampRow = (row: number) => Math.min(Math.max(row, 0), top);
+  const pitch = (row: number) => rows[clampRow(row)].note;
 
   const cellAt = (e: React.PointerEvent) => {
     const r = grid.current?.getBoundingClientRect();
-    if (!r) return { step: 0, row: 0 };
+    if (!r) return { step: 0, line: 0 };
     const step = Math.floor(((e.clientX - r.left) / r.width) * steps);
-    const row = Math.floor((e.clientY - r.top) / rowHeight);
+    const line = Math.floor((e.clientY - r.top) / rowHeight);
     return {
       step: Math.min(Math.max(step, 0), steps - 1),
-      row: Math.min(Math.max(row, 0), rows.length - 1),
+      line: Math.min(Math.max(line, 0), top),
     };
   };
 
@@ -70,14 +72,14 @@ export function PianoRoll({
         from,
         moved: false,
       };
-      if (!resize) preview(notes[index].note);
+      if (!resize) preview(pitch(notes[index].row));
       return;
     }
 
-    const note = rows[from.row].note;
+    const row = lineOf(from.line);
     const base = [
       ...notes,
-      { step: from.step, length: lastLength.current, note },
+      { step: from.step, length: lastLength.current, row },
     ];
     drag.current = {
       mode: "create",
@@ -87,7 +89,7 @@ export function PianoRoll({
       moved: false,
     };
     onChange(base);
-    preview(note);
+    preview(pitch(row));
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -98,15 +100,14 @@ export function PianoRoll({
     let next: Note;
 
     if (d.mode === "move") {
-      // up and down move by steps of the scale, so notes stay in key
-      const row = (rowOf.get(orig.note) ?? 0) + at.row - d.from.row;
+      // dragging down the screen means a lower row
       next = {
         ...orig,
         step: Math.min(
           Math.max(orig.step + at.step - d.from.step, 0),
           steps - 1,
         ),
-        note: rows[Math.min(Math.max(row, 0), rows.length - 1)].note,
+        row: clampRow(orig.row - (at.line - d.from.line)),
       };
     } else {
       next = { ...orig, length: Math.max(1, at.step - orig.step + 1) };
@@ -116,13 +117,13 @@ export function PianoRoll({
     if (
       current &&
       current.step === next.step &&
-      current.note === next.note &&
+      current.row === next.row &&
       current.length === next.length
     ) {
       return;
     }
-    if (d.mode === "move" && current && next.note !== current.note) {
-      preview(next.note);
+    if (d.mode === "move" && current && next.row !== current.row) {
+      preview(pitch(next.row));
     }
     d.moved = true;
     onChange(d.base.with(d.index, next));
@@ -140,14 +141,16 @@ export function PianoRoll({
     if (d.mode !== "move") lastLength.current = notes[d.index]?.length ?? 1;
   };
 
+  const highestFirst = rows.toReversed();
+
   return (
     <div className="roll">
       <div className="roll-inner" style={{ height: rows.length * rowHeight }}>
         <div className="row-heads">
-          {rows.map(({ note, code }) => (
+          {highestFirst.map(({ row, note, code }) => (
             <button
               type="button"
-              key={note}
+              key={row}
               tabIndex={-1}
               className="row-head"
               style={{ height: rowHeight }}
@@ -170,36 +173,32 @@ export function PianoRoll({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
-          {rows.map(({ note }) => (
+          {highestFirst.map(({ row, note }) => (
             <div
-              key={note}
+              key={row}
               className={isRoot(note, songKey) ? "stripe root" : "stripe"}
               style={{ height: rowHeight }}
             />
           ))}
-          {notes.map((n, i) => {
-            const row = rowOf.get(n.note);
-            // notes outside the key or these octaves still play; the deck
-            // header says how many are hidden
-            if (row === undefined || n.step >= steps) return null;
-            return (
+          {notes.map((n, i) =>
+            n.step < steps ? (
               <div
                 // biome-ignore lint/suspicious/noArrayIndexKey: notes have no ids; index is how drags address them
                 key={i}
                 data-index={i}
                 className="note"
-                title={noteName(n.note)}
+                title={noteName(pitch(n.row))}
                 style={{
                   left: `${(n.step / steps) * 100}%`,
                   width: `${(Math.min(n.length, steps - n.step) / steps) * 100}%`,
-                  top: row * rowHeight,
+                  top: lineOf(clampRow(n.row)) * rowHeight,
                   height: rowHeight,
                 }}
               >
                 <span className="resize" />
               </div>
-            );
-          })}
+            ) : null,
+          )}
           <div className="playhead" />
         </div>
       </div>

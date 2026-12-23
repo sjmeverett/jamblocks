@@ -1,5 +1,5 @@
 import { type Library, parseLibrary } from "./library";
-import type { SongKey } from "./music";
+import { nearestRow, type SongKey } from "./music";
 import starter from "./starter.json";
 
 // --- data model ---
@@ -23,7 +23,7 @@ export const stepsPerBar = 16;
 export type Note = {
   step: number; // where it starts, from the start of the scene
   length: number; // in steps
-  note: number; // MIDI note number: 60 is middle C
+  row: number; // 0 is the bottom row; what it plays comes from the key
 };
 
 export type Hit = {
@@ -123,6 +123,31 @@ export function audibleTracks(scene: Scene) {
   return soloed.length ? soloed : scene.tracks.filter((t) => !t.muted);
 }
 
+// --- changes that keep the song on its lanes ---
+
+// plays a track with a different kit: each hit moves to the pad in the same
+// lane. Hits on lanes the new kit doesn't have are kept as they are, so
+// switching back to a bigger kit brings them back
+export function switchKit(
+  track: KitTrack,
+  library: Library,
+  kitId: string,
+): KitTrack {
+  const target = library.kits.find((k) => k.id === kitId);
+  const laneOf = new Map(
+    library.kits.flatMap((k) => k.pads.map((p, lane) => [p.id, lane] as const)),
+  );
+  return {
+    ...track,
+    kit: kitId,
+    hits: track.hits.map((h) => {
+      const lane = laneOf.get(h.pad);
+      const pad = lane === undefined ? undefined : target?.pads[lane];
+      return pad ? { ...h, pad: pad.id } : h;
+    }),
+  };
+}
+
 // --- the starter song: what a new song begins as ---
 //
 // It's an ordinary song file (starter.json), so it can be opened, changed
@@ -166,14 +191,25 @@ export function parseSong(json: string): Song {
   }));
   // songs saved before keys existed
   data.key ??= { root: 0, scale: "major" };
-  // ...or before instrument tracks had octaves: start from the lowest note
   for (const track of data.scenes.flatMap((s: Scene) => s.tracks)) {
-    if (track.type === "instrument" && track.octave === undefined) {
-      const lowest = Math.min(...track.notes.map((n: Note) => n.note));
+    if (track.type !== "instrument") continue;
+    // older songs stored notes by pitch (a MIDI number), not by row
+    type Old = Note & { note?: number };
+    const pitches = (track.notes as Old[]).flatMap((n) =>
+      n.note === undefined ? [] : [n.note],
+    );
+    // ...and before that, tracks had no octave: start from the lowest note
+    if (track.octave === undefined) {
+      const lowest = Math.min(...pitches);
       track.octave = Number.isFinite(lowest)
         ? Math.max(0, Math.floor(lowest / 12) - 1)
         : 3;
     }
+    track.notes = (track.notes as Old[]).map(({ note, ...n }) =>
+      note === undefined
+        ? n
+        : { ...n, row: nearestRow(data.key, track.octave, note) },
+    );
   }
   return data as Song;
 }

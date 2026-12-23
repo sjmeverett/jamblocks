@@ -206,12 +206,6 @@ input.tab {
   }
 }
 
-.hidden-notes {
-  font-size: 11px;
-  color: var(--kit);
-  white-space: nowrap;
-}
-
 .overview {
   position: relative;
   flex: 1;

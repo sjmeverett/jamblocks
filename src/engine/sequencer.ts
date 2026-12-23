@@ -1,4 +1,5 @@
 import type { Library } from "./library";
+import { rowNote } from "./music";
 import {
   audibleTracks,
   type Scene,
@@ -126,7 +127,8 @@ export function createPlayer(initial: State): Player {
       if (track.type === "instrument") {
         for (const n of track.notes) {
           if (n.step !== s) continue;
-          const stop = playNote(song.library, track.instrument, n.note, time);
+          const note = rowNote(song.key, track.octave, n.row);
+          const stop = playNote(song.library, track.instrument, note, time);
           const end = time + n.length * dur;
           stop(end);
           voices.push({ stop, until: end });

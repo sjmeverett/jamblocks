@@ -1,4 +1,4 @@
-import { noteName, type SongKey, scales } from "./engine/music";
+import { noteName, rowNote, type SongKey, trackRows } from "./engine/music";
 import { master, type PlayFn, resume, type Stop } from "./engine/synth";
 
 // playing from the computer keyboard. Keys are named by KeyboardEvent.code,
@@ -54,33 +54,26 @@ const keyNames: Record<string, string> = {
 export const keyLabel = (code: string) =>
   keyNames[code] ?? code.replace(/^Key|^Digit/, "");
 
-// --- the keyboard, tied to the key ---
+// --- an instrument track's rows, and the keys that play them ---
 //
-// An instrument track shows and plays two octaves of the song's key. The
-// home row plays the lower octave and the row above plays the upper one,
-// each starting on the root, so every key is in key. Twelve keys a row, so
-// even the chromatic scale fits.
+// Rows 1–7 are on the home row and 8–14 on the row above, whatever the key
 
-const lowerKeys = [...homeRow, "Quote", "Enter"];
-const upperKeys = [...topRow, "BracketLeft", "BracketRight"];
+const rowKeys = [...homeRow.slice(0, 7), ...topRow.slice(0, 7)];
 
 export const minOctave = 0;
 export const maxOctave = 6;
 
-// low to high
-export function keyboardNotes(key: SongKey, octave: number) {
-  const start = (octave + 1) * 12 + key.root;
-  return [lowerKeys, upperKeys].flatMap((codes, o) =>
-    scales[key.scale].map((degree, i) => ({
-      note: start + o * 12 + degree,
-      code: codes[i],
-    })),
-  );
+// low to high: each row, the note it plays, and the key that plays it
+export function trackRowList(key: SongKey, octave: number) {
+  return Array.from({ length: trackRows }, (_, row) => ({
+    row,
+    note: rowNote(key, octave, row),
+    code: rowKeys[row] as string | undefined,
+  }));
 }
 
 export function octaveRange(key: SongKey, octave: number) {
-  const notes = keyboardNotes(key, octave);
-  return `${noteName(notes[0].note)}–${noteName(notes[notes.length - 1].note)}`;
+  return `${noteName(rowNote(key, octave, 0))}–${noteName(rowNote(key, octave, trackRows - 1))}`;
 }
 
 // --- listening to the keyboard ---

@@ -47,3 +47,31 @@ export const inKey = (n: number, key: SongKey) =>
   (scales[key.scale] as readonly number[]).includes(degree(n, key));
 
 export const isRoot = (n: number, key: SongKey) => degree(n, key) === 0;
+
+// --- rows: how instrument tracks lay out notes ---
+//
+// A track has a fixed number of rows, whatever the key: counting up the
+// song's scale from the root at the start of the track's octave. Notes are
+// stored by row, so changing the key or octave changes what the rows play
+// and never moves a note off them. Two octaves of a seven-note scale; a
+// pentatonic scale reaches higher, a chromatic one not as high
+
+export const trackRows = 14;
+
+export function rowNote(key: SongKey, octave: number, row: number) {
+  const scale = scales[key.scale] as readonly number[];
+  const up = Math.floor(row / scale.length);
+  return (
+    (octave + 1) * 12 + key.root + up * 12 + scale[row - up * scale.length]
+  );
+}
+
+// the row nearest a pitch, for songs saved when notes were stored by pitch
+export function nearestRow(key: SongKey, octave: number, note: number) {
+  let best = 0;
+  for (let row = 1; row < trackRows; row++) {
+    const d = Math.abs(rowNote(key, octave, row) - note);
+    if (d < Math.abs(rowNote(key, octave, best) - note)) best = row;
+  }
+  return best;
+}

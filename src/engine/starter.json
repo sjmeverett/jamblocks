@@ -811,7 +811,7 @@
                 "time": 0.06
               }
             },
-            "level": 1.0,
+            "level": 1,
             "envelope": {
               "attack": 0.001,
               "decay": 0.9,
@@ -1636,11 +1636,6 @@
             "gain": 1
           },
           {
-            "id": "boom-clap",
-            "instrument": "clap",
-            "gain": 1
-          },
-          {
             "id": "boom-boom-hat",
             "instrument": "boom-hat",
             "gain": 1
@@ -1648,6 +1643,11 @@
           {
             "id": "boom-boom-open-hat",
             "instrument": "boom-open-hat",
+            "gain": 1
+          },
+          {
+            "id": "boom-clap",
+            "instrument": "clap",
             "gain": 1
           },
           {
@@ -1661,13 +1661,13 @@
             "gain": 1
           },
           {
-            "id": "boom-boom-rim",
-            "instrument": "boom-rim",
+            "id": "boom-cowbell",
+            "instrument": "cowbell",
             "gain": 1
           },
           {
-            "id": "boom-cowbell",
-            "instrument": "cowbell",
+            "id": "boom-boom-rim",
+            "instrument": "boom-rim",
             "gain": 1
           },
           {
@@ -1702,6 +1702,11 @@
             "gain": 1
           },
           {
+            "id": "chip-chip-blip",
+            "instrument": "chip-blip",
+            "gain": 1
+          },
+          {
             "id": "chip-chip-low-tom",
             "instrument": "chip-low-tom",
             "gain": 1
@@ -1712,18 +1717,13 @@
             "gain": 1
           },
           {
-            "id": "chip-chip-blip",
-            "instrument": "chip-blip",
+            "id": "chip-chip-coin",
+            "instrument": "chip-coin",
             "gain": 1
           },
           {
             "id": "chip-chip-zap",
             "instrument": "chip-zap",
-            "gain": 1
-          },
-          {
-            "id": "chip-chip-coin",
-            "instrument": "chip-coin",
             "gain": 1
           },
           {
@@ -1812,33 +1812,33 @@
           "notes": [
             {
               "step": 0,
-              "note": 36,
-              "length": 3
+              "length": 3,
+              "row": 0
             },
             {
               "step": 3,
-              "note": 36,
-              "length": 2
+              "length": 2,
+              "row": 0
             },
             {
               "step": 6,
-              "note": 43,
-              "length": 2
+              "length": 2,
+              "row": 4
             },
             {
               "step": 8,
-              "note": 41,
-              "length": 3
+              "length": 3,
+              "row": 3
             },
             {
               "step": 12,
-              "note": 39,
-              "length": 2
+              "length": 2,
+              "row": 2
             },
             {
               "step": 14,
-              "note": 38,
-              "length": 2
+              "length": 2,
+              "row": 1
             }
           ]
         }

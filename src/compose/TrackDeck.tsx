@@ -1,7 +1,7 @@
 import type { Library } from "../engine/library";
 import type { SongKey } from "../engine/music";
-import type { Track } from "../engine/song";
-import { keyboardNotes, maxOctave, minOctave, octaveRange } from "../keyboard";
+import { switchKit, type Track } from "../engine/song";
+import { maxOctave, minOctave, octaveRange, trackRowList } from "../keyboard";
 import { ask } from "../platform";
 import { DrumGrid } from "./DrumGrid";
 import { PianoRoll } from "./PianoRoll";
@@ -52,14 +52,9 @@ export function TrackDeck({
       key: padKeys[i],
     })) ?? [];
 
-  // the rows the piano roll shows, and the notes that fall outside them
+  // the rows the piano roll shows: what each plays, and its key
   const rows =
-    track.type === "instrument" ? keyboardNotes(songKey, track.octave) : [];
-  const shown = new Set(rows.map((r) => r.note));
-  const hidden =
-    track.type === "instrument"
-      ? track.notes.filter((n) => !shown.has(n.note)).length
-      : 0;
+    track.type === "instrument" ? trackRowList(songKey, track.octave) : [];
 
   const options =
     track.type === "kit"
@@ -111,8 +106,8 @@ export function TrackDeck({
           onChange={(e) =>
             onChange(
               track.type === "kit"
-                ? // pads belong to a kit, so a different kit starts empty
-                  { ...track, kit: e.target.value, hits: [] }
+                ? // the beat stays on its lanes, played by the new kit
+                  switchKit(track, library, e.target.value)
                 : { ...track, instrument: e.target.value },
             )
           }
@@ -137,7 +132,7 @@ export function TrackDeck({
             >
               ‹
             </button>
-            <span title="The notes shown, and played by the A and Q rows">
+            <span title="What the rows play. The notes stay on their rows">
               {octaveRange(songKey, track.octave)}
             </span>
             <button
@@ -148,14 +143,6 @@ export function TrackDeck({
             >
               ›
             </button>
-          </span>
-        )}
-        {hidden > 0 && (
-          <span
-            className="hidden-notes"
-            title="Notes outside the key or these octaves still play, but aren't shown. Move the octaves to find them."
-          >
-            {hidden} hidden
           </span>
         )}
 
@@ -256,13 +243,13 @@ function Overview({
   const marks =
     track.type === "instrument"
       ? (() => {
-          const ns = track.notes.map((n) => n.note);
-          const lo = Math.min(...ns);
-          const span = Math.max(Math.max(...ns) - lo, 1);
+          const rows = track.notes.map((n) => n.row);
+          const lo = Math.min(...rows);
+          const span = Math.max(Math.max(...rows) - lo, 1);
           return track.notes.map((n) => ({
             step: n.step,
             length: n.length,
-            y: 1 - (n.note - lo) / span,
+            y: 1 - (n.row - lo) / span,
           }));
         })()
       : track.hits.map((h) => ({

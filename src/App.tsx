@@ -138,6 +138,7 @@ function App() {
             value={song.key.root}
             onChange={(e) => {
               const root = Number(e.target.value);
+              // notes stay on their rows, which now play the new key
               setSong((s) => ({ ...s, key: { ...s.key, root } }));
             }}
           >

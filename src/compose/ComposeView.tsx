@@ -14,11 +14,11 @@ import { ctx, type PlayFn } from "../engine/synth";
 import {
   connectToKeyboard,
   homeRow,
-  keyboardNotes,
   maxOctave,
   minOctave,
   octaveRange,
   topRow,
+  trackRowList,
 } from "../keyboard";
 import { ask } from "../platform";
 import { TrackDeck } from "./TrackDeck";
@@ -110,10 +110,17 @@ export function ComposeView({
         };
       voice.current = {
         ...Object.fromEntries(
-          keyboardNotes(song.key, active.octave).map(({ note, code }) => [
-            code,
-            (_out, t) => playNote(lib, active.instrument, note, t),
-          ]),
+          trackRowList(song.key, active.octave).flatMap(({ note, code }) =>
+            code
+              ? [
+                  [
+                    code,
+                    ((_out, t) =>
+                      playNote(lib, active.instrument, note, t)) as PlayFn,
+                  ],
+                ]
+              : [],
+          ),
         ),
         KeyZ: octave(-1),
         KeyX: octave(1),
@@ -342,8 +349,8 @@ export function ComposeView({
             <>
               <span className="muted">Keys</span>
               <span>
-                <kbd>A</kbd> row plays the lower octave, <kbd>Q</kbd> row the
-                upper, both from the root:{" "}
+                <kbd>A</kbd>–<kbd>J</kbd> play the bottom seven rows,{" "}
+                <kbd>Q</kbd>–<kbd>U</kbd> the top seven:{" "}
                 <strong>{octaveRange(song.key, active.octave)}</strong>
               </span>
               <span className="muted">
