@@ -4,6 +4,7 @@ import "./arrange/arrange.css";
 import "./compose/compose.css";
 import { ArrangeView } from "./arrange/ArrangeView";
 import { ComposeView } from "./compose/ComposeView";
+import { surpriseSong } from "./engine/fresh";
 import type { Library } from "./engine/library";
 import { noteNames, type ScaleName, scaleLabel, scales } from "./engine/music";
 import { createPlayer, type PlayMode } from "./engine/sequencer";
@@ -26,7 +27,8 @@ function App() {
   // keys write into the open track while the scene loops (Compose only)
   const [recording, setRecording] = useState(false);
   // a whole recording take undoes in one go
-  const history = useHistory<Song>(loadSong, recording);
+  // a first run starts with a made-up beat and bass line
+  const history = useHistory<Song>(() => loadSong(surpriseSong), recording);
   const { value: song, set: setSong, undo, redo } = history;
   const [view, setView] = useState<View>("compose");
   const [sceneId, setSceneId] = useState(() => song.scenes[0]?.id ?? "");

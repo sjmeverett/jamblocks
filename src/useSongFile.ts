@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { parseSong, type Song, starterSong } from "./engine/song";
+import { surpriseSong } from "./engine/fresh";
+import { parseSong, type Song } from "./engine/song";
 import { ask, openTextFile, saveTextFile, songFiles, tell } from "./platform";
 
 // which file the song came from, and what it looked like when last opened
@@ -62,7 +63,8 @@ export function useSongFile(
 
   const newSong = useCallback(async () => {
     if (!(await okToDiscard())) return;
-    const next = starterSong();
+    // a different beat and bass line every time
+    const next = surpriseSong();
     replace(next, fresh(next));
   }, [okToDiscard, replace]);
 

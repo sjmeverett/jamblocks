@@ -248,14 +248,15 @@ export function starterSong(): Song {
 
 const storageKey = "jamblocks.song";
 
-export function loadSong(): Song {
+// the song from last time, or `fallback` when there isn't one
+export function loadSong(fallback: () => Song = starterSong): Song {
   try {
     const saved = localStorage.getItem(storageKey);
     if (saved) return parseSong(saved);
   } catch (e) {
     console.warn("Couldn't load saved song, starting fresh", e);
   }
-  return starterSong();
+  return fallback();
 }
 
 export function saveSong(song: Song) {
