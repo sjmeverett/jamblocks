@@ -1,4 +1,4 @@
-import { ctx, master } from "./synth";
+import { ctx, master, onNewContext } from "./synth";
 
 // --- output effects: the song's echo and sidechain ---
 //
@@ -35,26 +35,46 @@ export const effectsOf = (song: { effects?: Partial<Effects> }): Effects => ({
   echo: { ...defaultEffects.echo, ...song.effects?.echo },
 });
 
-export const instrumentBus = new GainNode(ctx);
-export const drumBus = new GainNode(ctx);
-
-const duck = new GainNode(ctx);
-const echoSend = new GainNode(ctx, { gain: 0 });
-const delay = new DelayNode(ctx, { maxDelayTime: 2 });
-const feedback = new GainNode(ctx, { gain: 0 });
-// a little darker each time round, like a tape echo
-const tone = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 3500 });
-
-instrumentBus.connect(duck);
-instrumentBus.connect(echoSend).connect(delay).connect(tone).connect(duck);
-tone.connect(feedback).connect(delay);
-duck.connect(master);
-drumBus.connect(master);
+// the buses are rebuilt along with the audio context (see restartAudio),
+// so they're `let` and read whenever something plays
+export let instrumentBus: GainNode;
+export let drumBus: GainNode;
+let duck: GainNode;
+let echoSend: GainNode;
+let delay: DelayNode;
+let feedback: GainNode;
 
 let ducking = false;
+let last: { effects: Effects; bpm: number } | undefined;
+
+function build() {
+  instrumentBus = new GainNode(ctx);
+  drumBus = new GainNode(ctx);
+  duck = new GainNode(ctx);
+  echoSend = new GainNode(ctx, { gain: 0 });
+  delay = new DelayNode(ctx, { maxDelayTime: 2 });
+  feedback = new GainNode(ctx, { gain: 0 });
+  // a little darker each time round, like a tape echo
+  const tone = new BiquadFilterNode(ctx, {
+    type: "lowpass",
+    frequency: 3500,
+  });
+
+  instrumentBus.connect(duck);
+  instrumentBus.connect(echoSend).connect(delay).connect(tone).connect(duck);
+  tone.connect(feedback).connect(delay);
+  duck.connect(master);
+  drumBus.connect(master);
+
+  if (last) applyEffects(last.effects, last.bpm);
+}
+
+build();
+onNewContext(build);
 
 // call when the song's effects or tempo change
 export function applyEffects(effects: Effects, bpm: number) {
+  last = { effects, bpm };
   const now = ctx.currentTime;
   const { echo } = effects;
   const step = 60 / bpm / 4;

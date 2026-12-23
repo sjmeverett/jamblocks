@@ -23,6 +23,7 @@ import {
   ctx,
   kitHz,
   noteHz,
+  onNewContext,
   playSound,
   resume,
   type Stop,
@@ -111,6 +112,14 @@ export function createPlayer(initial: State): Player {
   let nextTime = 0;
   let endTime: number | undefined; // set once the song has run out
   const listeners = new Set<() => void>();
+
+  // a new audio context starts its clock from zero: carry on from the step
+  // we were up to, on the new clock. What was sounding went with the old one
+  onNewContext(() => {
+    voices = [];
+    scheduled = [];
+    if (timer) nextTime = ctx.currentTime + 0.05;
+  });
 
   // recently scheduled steps, so position() can say which one is sounding
   let scheduled: (Position & { time: number })[] = [];

@@ -1,15 +1,21 @@
-import { ctx, resume } from "./engine/synth";
+import { checkAudio } from "./engine/synth";
 
 // true inside the desktop app, false in a browser
 export const inApp = "__TAURI_INTERNALS__" in window;
 
 // The desktop app's webview lets audio start without a key press, but
-// doesn't reliably start it from one, so start it straight away and restart
-// it whenever it stops. Browsers start it on the first key press or click
+// doesn't reliably start it from one, and can lose it after sitting idle.
+// So in the app, audio starts straight away and gets checked every couple of
+// seconds, and fixed if it's stuck (see checkAudio). Everywhere, every key
+// press and click checks it too, so the first note after a long break plays.
+// (Browsers only start audio on a key press or click, so there's no point
+// checking on a timer before then)
 export function keepAudioRunning() {
+  addEventListener("pointerdown", checkAudio, true);
+  addEventListener("keydown", checkAudio, true);
   if (!inApp) return;
-  resume();
-  ctx.addEventListener("statechange", resume);
+  checkAudio();
+  setInterval(checkAudio, 2000);
 }
 
 // asks a yes/no question. The desktop app's webview has no window.confirm

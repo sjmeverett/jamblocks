@@ -33,11 +33,19 @@ export type SynthSound = {
   layers: SynthLayer[];
 };
 
-export const ctx = new AudioContext();
-const noise = makeNoise();
+// The audio context and the master volume can be replaced (see
+// restartAudio below), so they're `let`: modules that import them always
+// see the current ones, as long as they read them when they play rather
+// than holding on to them
+export let ctx = new AudioContext();
+let noise = makeNoise();
+export let master = makeMaster();
 
-export const master = new GainNode(ctx, { gain: 0.8 });
-master.connect(ctx.destination);
+function makeMaster() {
+  const gain = new GainNode(ctx, { gain: 0.8 });
+  gain.connect(ctx.destination);
+  return gain;
+}
 
 export function playLayer(
   layer: SynthLayer,
@@ -151,8 +159,77 @@ export function click(t: number, accent: boolean) {
 }
 
 export function resume() {
-  if (ctx.state !== "running" && ctx.state !== "closed") {
-    ctx.resume().catch(() => {});
+  if (ctx.state === "closed") return restartAudio();
+  if (ctx.state !== "running") ctx.resume().catch(() => {});
+}
+
+// --- keeping audio alive ---
+//
+// The desktop app's webview can lose its audio after sitting idle (or after
+// the Mac sleeps, or the output device changes) in two ways: the context
+// stops and won't start again without a key press it then ignores, or it
+// says it's running while its clock has quietly stopped. Either way nothing
+// comes out. A starting context works though, so when audio is stuck we
+// throw the context away and start a new one, and everything built on it is
+// rebuilt (see onNewContext).
+
+const rebuilders = new Set<() => void>();
+
+// `rebuild` is called with a fresh context in place, to remake anything
+// built on the old one
+export function onNewContext(rebuild: () => void) {
+  rebuilders.add(rebuild);
+  return () => rebuilders.delete(rebuild);
+}
+
+export function restartAudio() {
+  const old = ctx;
+  ctx = new AudioContext();
+  noise = makeNoise();
+  master = makeMaster();
+  ctx.resume().catch(() => {});
+  for (const rebuild of rebuilders) rebuild();
+  if (old.state !== "closed") old.close().catch(() => {});
+}
+
+// when the clock was last seen moving, and when it was found stuck
+let clock = { time: -1, at: 0 };
+let stuckSince: number | undefined;
+let lastRestart = 0;
+
+// looks at the audio and fixes it if it's stuck. Cheap: call it often
+export function checkAudio() {
+  const now = performance.now();
+  if (ctx.state === "running") {
+    if (ctx.currentTime !== clock.time) {
+      clock = { time: ctx.currentTime, at: now };
+      stuckSince = undefined;
+      return;
+    }
+    // the clock moves in tiny steps, so two looks close together can see
+    // the same time; only a clock that hasn't moved in a while is stuck
+    if (now - clock.at < 500) return;
+  }
+  // not playing: first try the gentle way
+  if (stuckSince === undefined) {
+    stuckSince = now;
+    if (ctx.state === "running") {
+      // a stopped clock: a suspend and resume can kick it back into life
+      ctx
+        .suspend()
+        .then(() => ctx.resume())
+        .catch(() => {});
+    } else {
+      resume();
+    }
+    return;
+  }
+  // still stuck a second later: start again, but not over and over if
+  // there's simply no output to play to
+  if (now - stuckSince > 1000 && now - lastRestart > 5000) {
+    lastRestart = now;
+    stuckSince = undefined;
+    restartAudio();
   }
 }
 
