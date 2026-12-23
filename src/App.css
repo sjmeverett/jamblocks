@@ -324,11 +324,6 @@
   }
 }
 
-.on-keys {
-  color: var(--muted);
-  font-size: 12px;
-}
-
 /* starter sounds this song doesn't have yet, offered in each list */
 .list li button.built-in {
   color: var(--muted);

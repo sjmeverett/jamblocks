@@ -126,6 +126,16 @@ function App() {
     if (next === "arrange") setPlayMode("song");
   };
 
+  // a dropdown lets go once you've picked from it, so the keys go back to
+  // playing notes rather than changing the choice
+  useEffect(() => {
+    const letGo = (e: Event) => {
+      if (e.target instanceof HTMLSelectElement) e.target.blur();
+    };
+    addEventListener("change", letGo, true);
+    return () => removeEventListener("change", letGo, true);
+  }, []);
+
   // space plays and stops, unless you're typing or on a control
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

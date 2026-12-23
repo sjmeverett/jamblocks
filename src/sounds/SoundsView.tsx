@@ -14,16 +14,11 @@ import {
 import { scales as allScales, noteName } from "../engine/music";
 import { starterSong } from "../engine/song";
 import { makeKit, makeVoice, noteHz, type PlayFn } from "../engine/synth";
-import {
-  connectToKeyboard,
-  homeRow,
-  keyLabel,
-  numberRow,
-  topRow,
-} from "../keyboard";
+import { connectToKeyboard, homeRow, keyLabel, topRow } from "../keyboard";
 import { ask } from "../platform";
 
-const kitKeys = [...topRow, ...numberRow];
+// kit pads sit on the same keys as in Compose: the home row, then the top
+const kitKeys = [...homeRow, ...topRow];
 
 const scales = {
   major: allScales.major,
@@ -55,25 +50,33 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
   // the starter's sounds, for adding any this song doesn't have yet
   const [builtIn] = useState(() => starterSong().library);
 
-  // what the keyboard plays; follows whatever you last picked
-  const [playingId, setPlayingId] = useState(
-    () => library.instruments.find((i) => i.kind === "tuned")?.id ?? "",
-  );
-  const [kitId, setKitId] = useState(() => library.kits[0]?.id ?? "");
+  // how a tuned instrument is laid out on the keys
   const [baseNote, setBaseNote] = useState(48);
   const [scale, setScale] = useState<ScaleName>("major");
 
   const tuned = library.instruments.filter((i) => i.kind === "tuned");
   const drums = library.instruments.filter((i) => i.kind === "percussion");
   const byId = new Map(library.instruments.map((i) => [i.id, i]));
-  const playing = byId.get(playingId);
-  const kit = library.kits.find((k) => k.id === kitId);
+  // the keyboard plays whatever is selected: an instrument up the scale, a
+  // percussion sound on every key, or a kit's pads
+  const playing =
+    selection.type === "instrument" ? byId.get(selection.id) : undefined;
+  const kit =
+    selection.type === "kit"
+      ? library.kits.find((k) => k.id === selection.id)
+      : undefined;
 
   // rebuilt every render; the keyboard reads the latest on each key press
   const voice = useRef<Record<string, PlayFn>>({});
-  const keys: Record<string, PlayFn> = {
-    ...(playing ? makeVoice(homeRow, playing, baseNote, scales[scale]) : {}),
-    ...(kit
+  const keys: Record<string, PlayFn> = playing
+    ? playing.kind === "tuned"
+      ? makeVoice(homeRow, playing, baseNote, scales[scale])
+      : // the same hit on every key, at its own pitch
+        makeKit(
+          homeRow,
+          homeRow.map(() => ({ sound: playing })),
+        )
+    : kit
       ? makeKit(
           kitKeys,
           kit.pads.flatMap((p) => {
@@ -81,8 +84,7 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
             return sound ? [{ sound, gain: p.gain }] : [];
           }),
         )
-      : {}),
-  };
+      : {};
 
   useEffect(() => {
     voice.current = keys;
@@ -92,13 +94,7 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
 
   // --- edits ---
 
-  const select = (s: Selection) => {
-    setSelection(s);
-    if (s.type === "instrument" && byId.get(s.id)?.kind === "tuned") {
-      setPlayingId(s.id);
-    }
-    if (s.type === "kit") setKitId(s.id);
-  };
+  const select = (s: Selection) => setSelection(s);
 
   const updateInstrument = (next: Instrument) =>
     setLibrary((lib) => ({
@@ -122,7 +118,6 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
       : newInstrument(kind, library);
     setLibrary((lib) => ({ ...lib, instruments: [...lib.instruments, fresh] }));
     select({ type: "instrument", id: fresh.id });
-    if (fresh.kind === "tuned") setPlayingId(fresh.id);
   };
 
   const deleteInstrument = async (instrument: Instrument) => {
@@ -260,7 +255,6 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
     items: { id: string; name: string }[],
     type: "instrument" | "kit",
     onAdd: () => void,
-    active?: string,
     // built-in ones the song doesn't have, offered at the end
     builtIns: { id: string; name: string; add: () => void }[] = [],
   ) => (
@@ -284,11 +278,6 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
               onClick={() => select({ type, id: item.id })}
             >
               {item.name || <span className="muted">Untitled</span>}
-              {active === item.id && (
-                <span className="on-keys" title="On the keyboard">
-                  ⌨
-                </span>
-              )}
             </button>
           </li>
         ))}
@@ -317,7 +306,6 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
           tuned,
           "instrument",
           () => addInstrument("tuned"),
-          playingId,
           offer(
             missingSounds.filter((i) => i.kind === "tuned"),
             addBuiltInSound,
@@ -328,7 +316,6 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
           drums,
           "instrument",
           () => addInstrument("percussion"),
-          undefined,
           offer(
             missingSounds.filter((i) => i.kind === "percussion"),
             addBuiltInSound,
@@ -339,7 +326,6 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
           library.kits,
           "kit",
           () => addKit(),
-          kitId,
           offer(missingKits, addBuiltInKit),
         )}
       </aside>
@@ -383,61 +369,59 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
       </main>
 
       <footer className="keys">
-        <div className="keys-row">
-          <label>
-            <span className="muted">A–;</span>
+        {playing?.kind === "tuned" && (
+          <div className="keys-row">
+            <span className="muted">
+              {keyLabel(homeRow[0])}–{keyLabel(homeRow.at(-1) ?? "")} play{" "}
+              <strong>{playing.name}</strong>
+            </span>
             <select
-              value={playingId}
-              onChange={(e) => setPlayingId(e.target.value)}
+              aria-label="Scale"
+              value={scale}
+              onChange={(e) => setScale(e.target.value as ScaleName)}
             >
-              {tuned.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.name}
+              {Object.keys(scales).map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Starting note"
+              value={baseNote}
+              onChange={(e) => setBaseNote(Number(e.target.value))}
+            >
+              {[24, 36, 48, 60, 72].map((n) => (
+                <option key={n} value={n}>
+                  from {noteName(n)}
                 </option>
               ))}
             </select>
-          </label>
-          <select
-            aria-label="Scale"
-            value={scale}
-            onChange={(e) => setScale(e.target.value as ScaleName)}
-          >
-            {Object.keys(scales).map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-          <select
-            aria-label="Starting note"
-            value={baseNote}
-            onChange={(e) => setBaseNote(Number(e.target.value))}
-          >
-            {[24, 36, 48, 60, 72].map((n) => (
-              <option key={n} value={n}>
-                from {noteName(n)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="keys-row">
-          <label>
-            <span className="muted">Q–P, 1–0</span>
-            <select value={kitId} onChange={(e) => setKitId(e.target.value)}>
-              {library.kits.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.name}
-                </option>
+          </div>
+        )}
+        {playing?.kind === "percussion" && (
+          <div className="keys-row">
+            <span className="muted">
+              {keyLabel(homeRow[0])}–{keyLabel(homeRow.at(-1) ?? "")} play{" "}
+              <strong>{playing.name}</strong>
+            </span>
+          </div>
+        )}
+        {kit && (
+          <div className="keys-row">
+            <span className="pad-keys">
+              {kit.pads.slice(0, kitKeys.length).map((p, i) => (
+                <span key={p.id}>
+                  <kbd>{keyLabel(kitKeys[i])}</kbd>
+                  {byId.get(p.instrument)?.name ?? "?"}
+                </span>
               ))}
-            </select>
-          </label>
-          <span className="pad-keys">
-            {kit?.pads.slice(0, kitKeys.length).map((p, i) => (
-              <span key={p.id}>
-                <kbd>{keyLabel(kitKeys[i])}</kbd>
-                {byId.get(p.instrument)?.name ?? "?"}
-              </span>
-            ))}
-          </span>
-        </div>
+            </span>
+          </div>
+        )}
+        {!playing && !kit && (
+          <div className="keys-row muted">
+            Pick a sound to play it on the keyboard.
+          </div>
+        )}
       </footer>
     </div>
   );
