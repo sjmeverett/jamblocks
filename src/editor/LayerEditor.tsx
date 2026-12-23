@@ -43,6 +43,7 @@ export function LayerEditor({
 }: Props) {
   const { source, envelope, filter } = layer;
   const slide = source.wave === "noise" ? undefined : source.slide;
+  const vibrato = source.wave === "noise" ? undefined : source.vibrato;
   const sweep = filter?.sweep;
   const lfo = filter?.lfo;
   const set = (patch: Partial<SynthLayer>) => onChange({ ...layer, ...patch });
@@ -233,6 +234,69 @@ export function LayerEditor({
                         source: {
                           ...source,
                           slide: { ...slide, time },
+                        },
+                      })
+                    }
+                  />
+                </>
+              )}
+            </Section>
+          )}
+
+          {source.wave !== "noise" && (
+            <Section
+              label="Vibrato"
+              on={!!source.vibrato}
+              onToggle={(on) =>
+                set({
+                  source: {
+                    ...source,
+                    vibrato: on
+                      ? { hz: 5.5, cents: 25, delay: 0.2 }
+                      : undefined,
+                  },
+                })
+              }
+            >
+              {vibrato && (
+                <>
+                  <Slider
+                    label="Rate"
+                    value={vibrato.hz}
+                    min={0.5}
+                    max={12}
+                    step={0.1}
+                    unit="hz"
+                    onChange={(hz) =>
+                      set({
+                        source: { ...source, vibrato: { ...vibrato, hz } },
+                      })
+                    }
+                  />
+                  <Slider
+                    label="Depth"
+                    value={vibrato.cents}
+                    min={0}
+                    max={200}
+                    step={1}
+                    unit="¢"
+                    onChange={(cents) =>
+                      set({
+                        source: { ...source, vibrato: { ...vibrato, cents } },
+                      })
+                    }
+                  />
+                  <Slider
+                    label="Fade in"
+                    value={vibrato.delay ?? 0}
+                    min={0}
+                    max={2}
+                    unit="s"
+                    onChange={(delay) =>
+                      set({
+                        source: {
+                          ...source,
+                          vibrato: { ...vibrato, delay: delay || undefined },
                         },
                       })
                     }

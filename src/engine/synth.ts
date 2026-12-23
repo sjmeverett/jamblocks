@@ -4,8 +4,14 @@ export type Pitch =
 // starts this many semitones away from the pitch, and arrives after `time`
 export type Slide = { semitones: number; time: number };
 
+// wobbles the pitch this far either side, this many times a second. A
+// singer or violinist starts a note steady and eases into vibrato, so it can
+// fade in over `delay` seconds
+export type Vibrato = { hz: number; cents: number; delay?: number };
+
 export type SynthSource =
-  { wave: "noise" } | { wave: OscillatorType; pitch: Pitch; slide?: Slide };
+  | { wave: "noise" }
+  | { wave: OscillatorType; pitch: Pitch; slide?: Slide; vibrato?: Vibrato };
 
 export type SynthLayer = {
   source: SynthSource;
@@ -106,13 +112,25 @@ function makeSource(source: SynthSource, frequency: number, at: number) {
     return new AudioBufferSourceNode(ctx, { buffer: noise, loop: true });
   }
 
-  const { wave, pitch, slide } = source;
+  const { wave, pitch, slide, vibrato } = source;
   const hz = pitch.tuned ? frequency * pitch.ratio : pitch.hz;
   const oscillator = new OscillatorNode(ctx, { type: wave, frequency: hz });
 
   if (slide) {
     oscillator.frequency.setValueAtTime(hz * 2 ** (slide.semitones / 12), at);
     oscillator.frequency.exponentialRampToValueAtTime(hz, at + slide.time);
+  }
+
+  if (vibrato) {
+    const wobble = new OscillatorNode(ctx, { frequency: vibrato.hz });
+    const depth = new GainNode(ctx, { gain: vibrato.cents });
+    if (vibrato.delay) {
+      depth.gain.setValueAtTime(0, at);
+      depth.gain.linearRampToValueAtTime(vibrato.cents, at + vibrato.delay);
+    }
+    wobble.connect(depth).connect(oscillator.detune);
+    wobble.start(at);
+    oscillator.addEventListener("ended", () => wobble.stop());
   }
 
   return oscillator;
