@@ -6,9 +6,12 @@ import {
   type Song,
   sceneSteps,
   stepSeconds,
+  stepsPerBar,
+  stepsPerBeat,
   timeline,
 } from "./song";
 import {
+  click,
   ctx,
   kitHz,
   master,
@@ -61,7 +64,11 @@ const interval = 25; // ms between scheduling passes
 // "scene" loops the open scene; "song" plays the arrangement once
 export type PlayMode = "scene" | "song";
 
-type State = { song: Song; scene: Scene | undefined };
+type State = {
+  song: Song;
+  scene: Scene | undefined;
+  metronome?: boolean; // click on every beat, louder on each bar
+};
 
 export type Position = {
   scene: string; // the scene being heard
@@ -79,6 +86,12 @@ export type Player = {
   mode: () => PlayMode;
   // what's being heard right now, or null when stopped
   position: () => Position | null;
+  // exactly where the listener is in the scene at a moment (now, by
+  // default), in fractions of a step, allowing for the time sound takes to
+  // reach the speakers. For lining up what someone plays with the music
+  heardAt: (
+    time?: number,
+  ) => { scene: string; step: number; steps: number } | null;
   // called when playback stops by itself, at the end of the song
   onEnd: (listener: () => void) => () => void;
 };
@@ -122,6 +135,9 @@ export function createPlayer(initial: State): Player {
     const { scene, step: s } = at;
     const dur = stepSeconds(song.bpm);
     scheduled.push({ scene: scene.id, step: s, songStep: absolute, time });
+    if (state.metronome && s % stepsPerBeat === 0) {
+      click(time, s % stepsPerBar === 0);
+    }
 
     for (const track of audibleTracks(scene)) {
       if (track.type === "instrument") {
@@ -196,6 +212,21 @@ export function createPlayer(initial: State): Player {
     },
     playing: () => timer !== undefined,
     mode: () => mode,
+    heardAt(time = ctx.currentTime) {
+      if (!timer) return null;
+      const latency = (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
+      const heard = time - latency;
+      let last: (Position & { time: number }) | undefined;
+      for (const s of scheduled) if (s.time <= heard) last = s;
+      const scene = last && state.song.scenes.find((x) => x.id === last.scene);
+      if (!last || !scene) return null;
+      const fraction = (heard - last.time) / stepSeconds(state.song.bpm);
+      return {
+        scene: scene.id,
+        step: last.step + fraction,
+        steps: sceneSteps(scene),
+      };
+    },
     position() {
       if (!timer) return null;
       const now = ctx.currentTime;

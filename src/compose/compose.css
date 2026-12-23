@@ -378,3 +378,15 @@ input.tab {
     width: auto;
   }
 }
+
+/* --- recording --- */
+
+.compose.recording .deck.active {
+  border-color: var(--rec);
+  box-shadow: 0 0 0 1px var(--rec);
+}
+
+.recording-note {
+  color: var(--rec);
+  font-weight: 500;
+}

@@ -29,6 +29,8 @@ function App() {
   // Compose loops the open scene; Arrange plays the song. Sounds keeps
   // whichever you came from, so you can tweak sounds while either plays
   const [playMode, setPlayMode] = useState<PlayMode>("scene");
+  // keys write into the open track while the scene loops (Compose only)
+  const [recording, setRecording] = useState(false);
 
   useEffect(() => saveSong(song), [song]);
 
@@ -37,21 +39,44 @@ function App() {
   // the player loops whichever scene is open, and hears edits as you make
   // them, including sound edits over in the Sounds view
   const [player] = useState(() => createPlayer({ song, scene }));
-  useEffect(() => player.update({ song, scene }), [player, song, scene]);
+  useEffect(
+    () => player.update({ song, scene, metronome: recording }),
+    [player, song, scene, recording],
+  );
   useEffect(() => () => player.stop(), [player]);
-  useEffect(() => player.onEnd(() => setPlaying(false)), [player]);
+  useEffect(
+    () =>
+      player.onEnd(() => {
+        setPlaying(false);
+        setRecording(false);
+      }),
+    [player],
+  );
 
   const toggle = useCallback(() => {
     if (player.playing()) player.stop();
     else player.start(playMode);
     setPlaying(player.playing());
+    setRecording(false);
   }, [player, playMode]);
+
+  // starts the scene looping if it isn't already, and records into it
+  const toggleRecording = () => {
+    if (recording) return setRecording(false);
+    if (!player.playing() || player.mode() !== "scene") {
+      player.stop();
+      player.start("scene");
+      setPlaying(true);
+    }
+    setRecording(true);
+  };
 
   // opening a file or starting a new song: stop, and show its first scene
   const onReplaced = useCallback(
     (next: Song) => {
       player.stop();
       setPlaying(false);
+      setRecording(false);
       setSceneId(next.scenes[0]?.id ?? "");
     },
     [player],
@@ -60,6 +85,7 @@ function App() {
 
   const show = (next: View) => {
     setView(next);
+    if (next !== "compose") setRecording(false);
     if (next === "compose") setPlayMode("scene");
     if (next === "arrange") setPlayMode("song");
   };
@@ -107,6 +133,16 @@ function App() {
         </nav>
         <span className="spacer" />
         <UpdateButton />
+        {view === "compose" && (
+          <button
+            type="button"
+            className={recording ? "record on" : "record"}
+            title="Record into the open track while the scene loops"
+            onClick={toggleRecording}
+          >
+            ● Rec
+          </button>
+        )}
         <button
           type="button"
           className={playing ? "transport playing" : "transport"}
@@ -179,6 +215,7 @@ function App() {
       )}
       {view === "compose" && (
         <ComposeView
+          recording={recording}
           song={song}
           setSong={setSong}
           sceneId={sceneId}

@@ -101,6 +101,24 @@
   }
 }
 
+.record {
+  font-weight: 600;
+  color: var(--rec);
+
+  &.on {
+    background: var(--rec);
+    border-color: var(--rec);
+    color: white;
+    animation: rec-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes rec-pulse {
+  50% {
+    opacity: 0.75;
+  }
+}
+
 .transport {
   min-width: 84px;
   font-weight: 600;

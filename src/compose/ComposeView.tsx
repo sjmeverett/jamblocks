@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { sceneColor } from "../arrange/colors";
 import { type Player, playNote, playPad } from "../engine/sequencer";
 import {
+  type Note,
   newScene,
   newTrack,
   type Scene,
@@ -33,6 +34,7 @@ type Props = {
   setSceneId: (id: string) => void;
   player: Player;
   playing: boolean;
+  recording: boolean; // keys write into the active track as well as playing
 };
 
 export function ComposeView({
@@ -42,6 +44,7 @@ export function ComposeView({
   setSceneId,
   player,
   playing,
+  recording,
 }: Props) {
   const scene = song.scenes.find((s) => s.id === sceneId) ?? song.scenes[0];
   const [activeId, setActiveId] = useState(scene?.tracks[0]?.id ?? "");
@@ -92,11 +95,57 @@ export function ComposeView({
       tracks: s.tracks.map((t) => (t.id === track.id ? track : t)),
     }));
 
-  // --- keyboard: plays the active track, never writes notes ---
+  // --- recording: while the scene loops, keys also write to the nearest
+  // step. Changes go through setSong's update form, so quick presses between
+  // renders don't overwrite each other ---
+
+  const editTrack = (
+    sceneId: string,
+    trackId: string,
+    update: (track: Track) => Track,
+  ) =>
+    setSong((s) => ({
+      ...s,
+      scenes: s.scenes.map((sc) =>
+        sc.id === sceneId
+          ? {
+              ...sc,
+              tracks: sc.tracks.map((t) => (t.id === trackId ? update(t) : t)),
+            }
+          : sc,
+      ),
+    }));
+
+  // wraps a key's sound so that, while recording, pressing it writes at the
+  // nearest step, and (for notes) releasing it sets how long it lasts
+  const recordable =
+    (
+      play: PlayFn,
+      write: (step: number, steps: number) => ((held: number) => void) | void,
+    ): PlayFn =>
+    (out, t) => {
+      const stop = play(out, t);
+      const at = recording ? player.heardAt() : null;
+      // only into the scene that's playing, which is the open one
+      if (!at || at.scene !== scene?.id) return stop;
+      const step = Math.round(at.step) % at.steps;
+      const release = write(step, at.steps);
+      return (end) => {
+        stop(end);
+        const now = release && player.heardAt();
+        if (!release || !now) return;
+        const held = (now.step - at.step + at.steps) % at.steps;
+        // up to the end of the scene, so a note never spans the loop point
+        release(Math.min(Math.max(1, Math.round(held)), at.steps - step));
+      };
+    };
+
+  // --- keyboard: plays the active track, and records into it ---
 
   const voice = useRef<Record<string, PlayFn>>({});
   useEffect(() => {
     const lib = song.library;
+    const sceneId = scene?.id ?? "";
     if (active?.type === "instrument") {
       // the same notes the piano roll shows, so the keys match its rows
       const octave =
@@ -110,16 +159,44 @@ export function ComposeView({
         };
       voice.current = {
         ...Object.fromEntries(
-          trackRowList(song.key, active.octave).flatMap(({ note, code }) =>
-            code
-              ? [
-                  [
-                    code,
-                    ((_out, t) =>
-                      playNote(lib, active.instrument, note, t)) as PlayFn,
-                  ],
-                ]
-              : [],
+          trackRowList(song.key, active.octave).flatMap(
+            ({ row, note, code }) =>
+              code
+                ? [
+                    [
+                      code,
+                      recordable(
+                        (_out, t) => playNote(lib, active.instrument, note, t),
+                        (step) => {
+                          const same = (n: Note) =>
+                            n.step === step && n.row === row;
+                          editTrack(sceneId, active.id, (tr) =>
+                            tr.type !== "instrument" || tr.notes.some(same)
+                              ? tr
+                              : {
+                                  ...tr,
+                                  notes: [
+                                    ...tr.notes,
+                                    { step, row, length: 1 },
+                                  ],
+                                },
+                          );
+                          return (length) =>
+                            editTrack(sceneId, active.id, (tr) =>
+                              tr.type !== "instrument"
+                                ? tr
+                                : {
+                                    ...tr,
+                                    notes: tr.notes.map((n) =>
+                                      same(n) ? { ...n, length } : n,
+                                    ),
+                                  },
+                            );
+                        },
+                      ),
+                    ],
+                  ]
+                : [],
           ),
         ),
         KeyZ: octave(-1),
@@ -128,12 +205,19 @@ export function ComposeView({
     } else if (active?.type === "kit") {
       const pads = lib.kits.find((k) => k.id === active.kit)?.pads ?? [];
       voice.current = Object.fromEntries(
-        pads
-          .slice(0, padKeys.length)
-          .map((p, i) => [
-            padKeys[i],
+        pads.slice(0, padKeys.length).map((p, i) => [
+          padKeys[i],
+          recordable(
             (_out, t) => playPad(lib, active.kit, p.id, t),
-          ]),
+            (step) =>
+              editTrack(sceneId, active.id, (tr) =>
+                tr.type !== "kit" ||
+                tr.hits.some((h) => h.step === step && h.pad === p.id)
+                  ? tr
+                  : { ...tr, hits: [...tr.hits, { step, pad: p.id }] },
+              ),
+          ),
+        ]),
       );
     } else {
       voice.current = {};
@@ -209,7 +293,12 @@ export function ComposeView({
   const steps = sceneSteps(scene);
 
   return (
-    <div className={playing ? "compose playing" : "compose"} ref={root}>
+    <div
+      className={["compose", playing && "playing", recording && "recording"]
+        .filter(Boolean)
+        .join(" ")}
+      ref={root}
+    >
       <nav className="scenes">
         <div className="tabs" role="tablist">
           {song.scenes.map((s) =>
@@ -344,6 +433,12 @@ export function ComposeView({
       </div>
 
       <footer className="keys">
+        {recording && (
+          <div className="keys-row recording-note">
+            ● Recording into the outlined track. Play along: notes land on the
+            nearest step of the grid. Press Rec again to stop recording.
+          </div>
+        )}
         <div className="keys-row">
           {active?.type === "instrument" && (
             <>

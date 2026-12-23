@@ -121,6 +121,17 @@ function makeSource(source: SynthSource, frequency: number, at: number) {
 // starts or restarts audio. Browsers only allow it during a key press or
 // click; WebKit can also leave it "interrupted" (after sleep, or when the
 // output device changes), which resume() recovers from too
+// a metronome tick, higher and louder on the first beat of a bar
+export function click(t: number, accent: boolean) {
+  const tone = new OscillatorNode(ctx, { frequency: accent ? 1600 : 1000 });
+  const level = new GainNode(ctx, { gain: 0 });
+  level.gain.setValueAtTime(accent ? 0.25 : 0.12, t);
+  level.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+  tone.connect(level).connect(master);
+  tone.start(t);
+  tone.stop(t + 0.06);
+}
+
 export function resume() {
   if (ctx.state !== "running" && ctx.state !== "closed") {
     ctx.resume().catch(() => {});
