@@ -24,6 +24,46 @@ fn write_text_file(path: String, contents: String) -> Result<(), String> {
     std::fs::write(&path, contents).map_err(|e| e.to_string())
 }
 
+// Writing exported audio. The bytes arrive raw rather than as JSON, which
+// would be far too slow for a song's worth of samples, so the path comes in
+// a header, percent-encoded. Only .wav files
+#[tauri::command]
+fn write_binary_file(request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    let encoded = request
+        .headers()
+        .get("path")
+        .and_then(|v| v.to_str().ok())
+        .ok_or("no path given")?;
+    let path = percent_decode(encoded)?;
+    match Path::new(&path).extension().and_then(|e| e.to_str()) {
+        Some("wav") => {}
+        _ => return Err(format!("jamblocks only exports .wav files, not {path}")),
+    }
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected the file's bytes".into());
+    };
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())
+}
+
+// undoes encodeURIComponent
+fn percent_decode(s: &str) -> Result<String, String> {
+    let mut out = Vec::with_capacity(s.len());
+    let mut bytes = s.bytes();
+    while let Some(b) = bytes.next() {
+        if b == b'%' {
+            let hex = [bytes.next(), bytes.next()];
+            let [Some(hi), Some(lo)] = hex else {
+                return Err("badly encoded path".into());
+            };
+            let digit = |c: u8| (c as char).to_digit(16).ok_or("badly encoded path");
+            out.push((digit(hi)? * 16 + digit(lo)?) as u8);
+        } else {
+            out.push(b);
+        }
+    }
+    String::from_utf8(out).map_err(|_| "badly encoded path".into())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -40,7 +80,11 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![read_text_file, write_text_file])
+        .invoke_handler(tauri::generate_handler![
+            read_text_file,
+            write_text_file,
+            write_binary_file
+        ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
 }

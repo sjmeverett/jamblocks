@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { encodeWav, renderSong } from "../engine/render";
 import type { Player } from "../engine/sequencer";
 import {
   type ArrangementEntry,
@@ -9,6 +10,7 @@ import {
   timeline,
   uid,
 } from "../engine/song";
+import { saveBinaryFile, tell, wavFiles } from "../platform";
 import { sceneColor } from "./colors";
 
 type Props = {
@@ -62,6 +64,23 @@ export function ArrangeView({
     });
     return () => cancelAnimationFrame(frame);
   }, [playing, player]);
+
+  // --- export: the whole song, as it sounds, to a file ---
+
+  const [exporting, setExporting] = useState(false);
+  const exportSong = async () => {
+    setExporting(true);
+    try {
+      const audio = await renderSong(song);
+      if (audio) await saveBinaryFile(encodeWav(audio), wavFiles, song.name);
+    } catch (e) {
+      await tell(
+        `Couldn't export the song.\n\n${e instanceof Error ? e.message : e}`,
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
 
   // --- edits ---
 
@@ -129,6 +148,15 @@ export function ArrangeView({
           {bars} bar{bars === 1 ? "" : "s"} ·{" "}
           {formatTime(length * stepSeconds(song.bpm))}
         </span>
+        <button
+          type="button"
+          className="export"
+          disabled={exporting || !length}
+          title="Save the whole song as a WAV file"
+          onClick={exportSong}
+        >
+          {exporting ? "Exporting…" : "Export WAV"}
+        </button>
         <span className="spacer" />
         <span className="muted">Zoom</span>
         <button

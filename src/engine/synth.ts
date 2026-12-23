@@ -173,11 +173,12 @@ export function resume() {
 // throw the context away and start a new one, and everything built on it is
 // rebuilt (see onNewContext).
 
-const rebuilders = new Set<() => void>();
+const rebuilders = new Set<(temporary: boolean) => void>();
 
 // `rebuild` is called with a fresh context in place, to remake anything
-// built on the old one
-export function onNewContext(rebuild: () => void) {
+// built on the old one. `temporary` is true while a context is only
+// borrowed (see withContext), and again when it's handed back
+export function onNewContext(rebuild: (temporary: boolean) => void) {
   rebuilders.add(rebuild);
   return () => rebuilders.delete(rebuild);
 }
@@ -188,8 +189,27 @@ export function restartAudio() {
   noise = makeNoise();
   master = makeMaster();
   ctx.resume().catch(() => {});
-  for (const rebuild of rebuilders) rebuild();
+  for (const rebuild of rebuilders) rebuild(false);
   if (old.state !== "closed") old.close().catch(() => {});
+}
+
+// runs `make` with another context standing in for the real one, so that
+// everything it plays goes there instead: an offline context, to render a
+// song to a file. Everything happens in one go, so nothing else can play
+// while the real context is away
+export function withContext<T>(other: BaseAudioContext, make: () => T): T {
+  const saved = { ctx, noise, master };
+  // only nodes are made on it while it stands in, which any context can do
+  ctx = other as AudioContext;
+  noise = makeNoise();
+  master = makeMaster();
+  for (const rebuild of rebuilders) rebuild(true);
+  try {
+    return make();
+  } finally {
+    ({ ctx, noise, master } = saved);
+    for (const rebuild of rebuilders) rebuild(true);
+  }
 }
 
 // when the clock was last seen moving, and when it was found stuck

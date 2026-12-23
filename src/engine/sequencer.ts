@@ -60,6 +60,50 @@ export function playPad(
   return playSound(sound, kitHz, level, t);
 }
 
+// --- one step of a scene: everything that starts on it ---
+
+type Voice = { stop: Stop; until: number };
+
+// plays whatever starts on step `s` of a scene, at `time`, and returns what
+// it started so it can be cut short. The player calls this as it goes; an
+// export calls it for every step of the song at once
+export function playStep(
+  song: Song,
+  scene: Scene,
+  s: number,
+  time: number,
+): Voice[] {
+  const voices: Voice[] = [];
+  const dur = stepSeconds(song.bpm);
+  const { sidechain } = effectsOf(song);
+
+  for (const track of audibleTracks(scene)) {
+    // off-beats sound late on a swung track
+    const swung = time + swingDelay(s, track.swing) * dur;
+    if (track.type === "instrument") {
+      for (const n of track.notes) {
+        if (n.step !== s) continue;
+        const note = rowNote(song.key, track.octave, n.row);
+        const stop = playNote(song.library, track.instrument, note, swung);
+        const end = swung + n.length * dur;
+        stop(end);
+        voices.push({ stop, until: end });
+      }
+    } else {
+      // the kit's first pad is its kick, which the sidechain follows
+      const kick = song.library.kits.find((k) => k.id === track.kit)?.pads[0]
+        ?.id;
+      for (const h of track.hits) {
+        if (h.step !== s) continue;
+        if (sidechain && h.pad === kick) duckAt(swung, song.bpm);
+        const stop = playPad(song.library, track.kit, h.pad, swung);
+        voices.push({ stop, until: swung + 2 });
+      }
+    }
+  }
+  return voices;
+}
+
 // --- playing a scene on loop, or the whole song ---
 //
 // The usual Web Audio pattern: a timer wakes up often and schedules any
@@ -115,7 +159,8 @@ export function createPlayer(initial: State): Player {
 
   // a new audio context starts its clock from zero: carry on from the step
   // we were up to, on the new clock. What was sounding went with the old one
-  onNewContext(() => {
+  onNewContext((temporary) => {
+    if (temporary) return;
     voices = [];
     scheduled = [];
     if (timer) nextTime = ctx.currentTime + 0.05;
@@ -149,37 +194,11 @@ export function createPlayer(initial: State): Player {
     if (!at) return false;
 
     const { scene, step: s } = at;
-    const dur = stepSeconds(song.bpm);
-    const { sidechain } = effectsOf(song);
     scheduled.push({ scene: scene.id, step: s, songStep: absolute, time });
     if (state.metronome && s % stepsPerBeat === 0) {
       click(time, s % stepsPerBar === 0);
     }
-
-    for (const track of audibleTracks(scene)) {
-      // off-beats sound late on a swung track
-      const swung = time + swingDelay(s, track.swing) * dur;
-      if (track.type === "instrument") {
-        for (const n of track.notes) {
-          if (n.step !== s) continue;
-          const note = rowNote(song.key, track.octave, n.row);
-          const stop = playNote(song.library, track.instrument, note, swung);
-          const end = swung + n.length * dur;
-          stop(end);
-          voices.push({ stop, until: end });
-        }
-      } else {
-        // the kit's first pad is its kick, which the sidechain follows
-        const kick = song.library.kits.find((k) => k.id === track.kit)?.pads[0]
-          ?.id;
-        for (const h of track.hits) {
-          if (h.step !== s) continue;
-          if (sidechain && h.pad === kick) duckAt(swung, song.bpm);
-          const stop = playPad(song.library, track.kit, h.pad, swung);
-          voices.push({ stop, until: swung + 2 });
-        }
-      }
-    }
+    voices.push(...playStep(song, scene, s, time));
     return true;
   };
 

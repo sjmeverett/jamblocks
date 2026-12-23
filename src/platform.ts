@@ -129,3 +129,42 @@ export async function saveTextFile(
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   return { name: suggestedName };
 }
+
+export const wavFiles: FileFilter = { name: "WAV audio", extensions: ["wav"] };
+
+// asks where to save, then writes the bytes there (in the app); downloads
+// them in a browser. Null if the save was cancelled
+export async function saveBinaryFile(
+  bytes: Uint8Array,
+  filter: FileFilter,
+  suggestedName: string,
+): Promise<SavedFile | null> {
+  const extension = filter.extensions[0];
+
+  if (inApp) {
+    const { save } = await import("@tauri-apps/plugin-dialog");
+    let target = await save({
+      defaultPath: `${suggestedName}.${extension}`,
+      filters: [filter],
+    });
+    if (!target) return null;
+    if (!target.endsWith(`.${extension}`)) target += `.${extension}`;
+    const { invoke } = await import("@tauri-apps/api/core");
+    // the bytes go as they are, not as JSON; the path rides in a header,
+    // which only carries plain text, so it's encoded
+    await invoke("write_binary_file", bytes, {
+      headers: { path: encodeURIComponent(target) },
+    });
+    return { name: baseName(target), path: target };
+  }
+
+  const url = URL.createObjectURL(
+    new Blob([bytes as BlobPart], { type: `audio/${extension}` }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${suggestedName}.${extension}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return { name: suggestedName };
+}
