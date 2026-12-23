@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { sceneColor } from "../arrange/colors";
 import { type Player, playNote, playPad } from "../engine/sequencer";
 import {
+  lengthenScene,
   type Note,
   newScene,
   newTrack,
@@ -366,7 +367,7 @@ export function ComposeView({
           <button
             type="button"
             disabled={scene.bars >= 16}
-            onClick={() => updateScene((s) => ({ ...s, bars: s.bars + 1 }))}
+            onClick={() => updateScene((s) => lengthenScene(s, s.bars + 1))}
           >
             +
           </button>

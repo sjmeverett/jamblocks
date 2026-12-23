@@ -113,6 +113,34 @@ export function newTrack(
     : { ...base, type, instrument: soundId, octave, notes: [] };
 }
 
+// a longer scene repeats what's already there: the new bars are copies of
+// the old ones, over and over. Anything left past the old end (from when
+// the scene was shortened) makes way for the copies
+export function lengthenScene(scene: Scene, bars: number): Scene {
+  const old = scene.bars * stepsPerBar;
+  const steps = bars * stepsPerBar;
+  if (steps <= old) return { ...scene, bars };
+  const repeat = <T extends { step: number }>(items: T[]) => {
+    const kept = items.filter((x) => x.step < old);
+    const copies: T[] = [];
+    for (let start = old; start < steps; start += old) {
+      for (const x of kept) {
+        if (start + x.step < steps) copies.push({ ...x, step: start + x.step });
+      }
+    }
+    return [...kept, ...copies];
+  };
+  return {
+    ...scene,
+    bars,
+    tracks: scene.tracks.map((t) =>
+      t.type === "kit"
+        ? { ...t, hits: repeat(t.hits) }
+        : { ...t, notes: repeat(t.notes) },
+    ),
+  };
+}
+
 export function newScene(name: string): Scene {
   return { id: uid("scene"), name, bars: 1, tracks: [] };
 }
