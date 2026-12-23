@@ -11,7 +11,9 @@ import { withContext } from "./synth";
 // like pressing Play: the same mutes and solos, swing, echo and sidechain.
 
 const sampleRate = 44100;
-const tail = 4; // seconds after the last step for notes and echoes to ring out
+// seconds after the last step for notes, echoes and the reverb to ring out;
+// the silence left over is trimmed
+const tail = 6;
 
 export async function renderSong(song: Song): Promise<AudioBuffer | null> {
   const { blocks, length } = timeline(song);

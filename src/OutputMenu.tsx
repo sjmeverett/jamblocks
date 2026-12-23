@@ -22,6 +22,9 @@ export function OutputMenu({ song, setEffects }: Props) {
   const { echo } = effects;
   const setEcho = (patch: Partial<Effects["echo"]>) =>
     setEffects({ ...effects, echo: { ...echo, ...patch } });
+  const { reverb } = effects;
+  const setReverb = (patch: Partial<Effects["reverb"]>) =>
+    setEffects({ ...effects, reverb: { ...reverb, ...patch } });
 
   // close when clicking elsewhere or pressing escape
   useEffect(() => {
@@ -39,7 +42,7 @@ export function OutputMenu({ song, setEffects }: Props) {
     };
   }, [shown]);
 
-  const active = echo.on || effects.sidechain;
+  const active = echo.on || reverb.on || effects.sidechain;
 
   return (
     <div className="output" ref={root}>
@@ -48,7 +51,7 @@ export function OutputMenu({ song, setEffects }: Props) {
         className={active ? "output-button on" : "output-button"}
         aria-haspopup="dialog"
         aria-expanded={shown}
-        title="Echo and sidechain, for the whole song"
+        title="Echo, reverb and sidechain, for the whole song"
         onClick={() => setShown((s) => !s)}
       >
         FX
@@ -100,6 +103,41 @@ export function OutputMenu({ song, setEffects }: Props) {
                 step={0.05}
                 value={echo.mix}
                 onChange={(e) => setEcho({ mix: Number(e.target.value) })}
+              />
+            </label>
+          </fieldset>
+
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={reverb.on}
+              onChange={(e) => setReverb({ on: e.target.checked })}
+            />
+            <span>
+              Reverb <span className="muted">after the echo</span>
+            </span>
+          </label>
+          <fieldset disabled={!reverb.on}>
+            <label title="How long the room rings: a small room to a cathedral">
+              <span>Size</span>
+              <input
+                type="range"
+                min={0.3}
+                max={4}
+                step={0.1}
+                value={reverb.size}
+                onChange={(e) => setReverb({ size: Number(e.target.value) })}
+              />
+            </label>
+            <label>
+              <span>Amount</span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={reverb.mix}
+                onChange={(e) => setReverb({ mix: Number(e.target.value) })}
               />
             </label>
           </fieldset>
