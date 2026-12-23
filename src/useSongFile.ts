@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { surpriseSong } from "./engine/fresh";
+import { encodeWav, renderSong } from "./engine/render";
 import { parseSong, type Song } from "./engine/song";
-import { ask, openTextFile, saveTextFile, songFiles, tell } from "./platform";
+import {
+  ask,
+  openTextFile,
+  saveBinaryFile,
+  saveTextFile,
+  songFiles,
+  tell,
+  wavFiles,
+} from "./platform";
 
 // which file the song came from, and what it looked like when last opened
 // or saved, so we know if there are unsaved changes. Kept with the working
@@ -108,6 +117,26 @@ export function useSongFile(
     [song, file, set],
   );
 
+  // the whole song as it sounds, as a WAV file, named after the song
+  const [exporting, setExporting] = useState(false);
+  const exportWav = useCallback(async () => {
+    setExporting(true);
+    try {
+      const audio = await renderSong(song);
+      if (!audio) {
+        await tell("There's nothing to export: the song has no blocks yet.");
+        return;
+      }
+      await saveBinaryFile(encodeWav(audio), wavFiles, file.name);
+    } catch (e) {
+      await tell(
+        `Couldn't export the song.\n\n${e instanceof Error ? e.message : e}`,
+      );
+    } finally {
+      setExporting(false);
+    }
+  }, [song, file.name]);
+
   // ⌘N new, ⌘O open, ⌘S save, ⇧⌘S save as (Ctrl elsewhere)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -125,5 +154,5 @@ export function useSongFile(
     return () => removeEventListener("keydown", onKey);
   }, [newSong, open, save]);
 
-  return { file, dirty, newSong, open, save };
+  return { file, dirty, newSong, open, save, exportWav, exporting };
 }

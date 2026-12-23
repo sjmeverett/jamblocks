@@ -6,7 +6,15 @@ type MenuProps = ReturnType<typeof useSongFile>;
 
 const mod = navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl+";
 
-export function FileMenu({ file, dirty, newSong, open, save }: MenuProps) {
+export function FileMenu({
+  file,
+  dirty,
+  newSong,
+  open,
+  save,
+  exportWav,
+  exporting,
+}: MenuProps) {
   const [shown, setShown] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -26,10 +34,16 @@ export function FileMenu({ file, dirty, newSong, open, save }: MenuProps) {
     };
   }, [shown]);
 
-  const item = (label: string, keys: string, action: () => unknown) => (
+  const item = (
+    label: string,
+    keys: string,
+    action: () => unknown,
+    disabled = false,
+  ) => (
     <button
       type="button"
       role="menuitem"
+      disabled={disabled}
       onClick={() => {
         setShown(false);
         void action();
@@ -64,6 +78,12 @@ export function FileMenu({ file, dirty, newSong, open, save }: MenuProps) {
           {item("Open…", `${mod}O`, open)}
           {item(inApp ? "Save" : "Save a copy", `${mod}S`, () => save())}
           {inApp && item("Save as…", `⇧${mod}S`, () => save(true))}
+          {item(
+            exporting ? "Exporting…" : "Export WAV…",
+            "",
+            exportWav,
+            exporting,
+          )}
         </div>
       )}
     </div>
