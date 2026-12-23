@@ -3,6 +3,7 @@ import { sceneColor } from "../arrange/colors";
 import { type Player, playNote, playPad } from "../engine/sequencer";
 import {
   lengthenScene,
+  mergeRepeats,
   type Note,
   newScene,
   newTrack,
@@ -264,7 +265,10 @@ export function ComposeView({
     setSong((s) => ({
       ...s,
       scenes: s.scenes.filter((x) => x.id !== scene.id),
-      arrangement: s.arrangement.filter((e) => e.scene !== scene.id),
+      // the blocks either side of a removed one may now be the same scene
+      arrangement: mergeRepeats(
+        s.arrangement.filter((e) => e.scene !== scene.id),
+      ),
     }));
     setSceneId(rest[Math.max(0, index - 1)].id);
   };

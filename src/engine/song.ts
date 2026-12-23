@@ -141,6 +141,30 @@ export function lengthenScene(scene: Scene, bars: number): Scene {
   };
 }
 
+// the same scene twice in a row is the same as one block repeated, so it
+// becomes one: blocks next to each other that play the same scene merge,
+// adding up their repeats. The merged block keeps the id of `keep` if it's
+// one of them (the selected block, say), otherwise the first one's
+export function mergeRepeats(
+  arrangement: ArrangementEntry[],
+  keep?: string | null,
+): ArrangementEntry[] {
+  const merged: ArrangementEntry[] = [];
+  for (const entry of arrangement) {
+    const last = merged.at(-1);
+    if (last?.scene === entry.scene) {
+      merged[merged.length - 1] = {
+        ...last,
+        id: entry.id === keep ? entry.id : last.id,
+        repeats: last.repeats + entry.repeats,
+      };
+    } else {
+      merged.push(entry);
+    }
+  }
+  return merged.length === arrangement.length ? arrangement : merged;
+}
+
 export function newScene(name: string): Scene {
   return { id: uid("scene"), name, bars: 1, tracks: [] };
 }
@@ -217,6 +241,7 @@ export function parseSong(json: string): Song {
     scene: s.id,
     repeats: 1,
   }));
+  data.arrangement = mergeRepeats(data.arrangement);
   // songs saved before keys existed
   data.key ??= { root: 0, scale: "major" };
   for (const track of data.scenes.flatMap((s: Scene) => s.tracks)) {

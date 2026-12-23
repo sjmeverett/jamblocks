@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Player } from "../engine/sequencer";
 import {
   type ArrangementEntry,
+  mergeRepeats,
   type Song,
   stepSeconds,
   stepsPerBar,
@@ -64,16 +65,24 @@ export function ArrangeView({
 
   // --- edits ---
 
+  // every edit ends with neighbouring copies of a scene merged into one
+  // block, so two blocks side by side look and act just like one repeated.
+  // `keep` is the block that should stay selected if it's merged
   const setArrangement = (
     update: (arrangement: ArrangementEntry[]) => ArrangementEntry[],
-  ) => setSong((s) => ({ ...s, arrangement: update(s.arrangement) }));
+    keep = selectedId,
+  ) =>
+    setSong((s) => ({
+      ...s,
+      arrangement: mergeRepeats(update(s.arrangement), keep),
+    }));
 
   const updateEntry = (id: string, patch: Partial<ArrangementEntry>) =>
     setArrangement((a) => a.map((e) => (e.id === id ? { ...e, ...patch } : e)));
 
   const insert = (scene: string, at = song.arrangement.length) => {
     const entry = { id: uid("block"), scene, repeats: 1 };
-    setArrangement((a) => a.toSpliced(at, 0, entry));
+    setArrangement((a) => a.toSpliced(at, 0, entry), entry.id);
     setSelectedId(entry.id);
   };
 
@@ -85,7 +94,7 @@ export function ArrangeView({
       const without = a.toSpliced(from, 1);
       // `to` counts positions in the list before the block was taken out
       return without.toSpliced(to > from ? to - 1 : to, 0, entry);
-    });
+    }, id);
 
   const remove = (id: string) => {
     setArrangement((a) => a.filter((e) => e.id !== id));
