@@ -4,7 +4,6 @@ import type { Library } from "../engine/library";
 import type { SongKey } from "../engine/music";
 import { stepsPerBar, switchKit, type Track } from "../engine/song";
 import { maxOctave, minOctave, octaveRange, trackRowList } from "../keyboard";
-import { ask } from "../platform";
 import { DrumGrid } from "./DrumGrid";
 import { PianoRoll } from "./PianoRoll";
 
@@ -220,17 +219,9 @@ export function TrackDeck({
           type="button"
           className="remove"
           title="Remove track"
-          onClick={async (e) => {
+          onClick={(e) => {
             e.stopPropagation();
-            if (
-              !count ||
-              (await ask(
-                `Remove the ${name ?? "missing"} track and its ${count} notes?`,
-                "Remove",
-              ))
-            ) {
-              onRemove();
-            }
+            onRemove();
           }}
         >
           ✕

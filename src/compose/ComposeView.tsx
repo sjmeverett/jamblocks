@@ -21,7 +21,6 @@ import {
   topRow,
   trackRowList,
 } from "../keyboard";
-import { ask } from "../platform";
 import { TrackDeck } from "./TrackDeck";
 
 // kit pads go on the home row first, then the row above
@@ -256,20 +255,9 @@ export function ComposeView({
     setSceneId(fresh.id);
   };
 
-  const deleteScene = async () => {
+  // no question: Undo brings it back, with its place in the song
+  const deleteScene = () => {
     if (song.scenes.length < 2) return;
-    const uses = song.arrangement.filter((e) => e.scene === scene.id).length;
-    const warning = uses
-      ? `\n\nIt's used ${uses} time${uses === 1 ? "" : "s"} in the song, which will be removed too.`
-      : "";
-    if (
-      !(await ask(
-        `Delete the scene “${scene.name}” and all its tracks?${warning}`,
-        "Delete",
-      ))
-    ) {
-      return;
-    }
     const index = song.scenes.indexOf(scene);
     const rest = song.scenes.filter((s) => s.id !== scene.id);
     setSong((s) => ({
