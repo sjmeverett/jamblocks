@@ -759,6 +759,30 @@
           }
         }
       }
+    },
+    {
+      "includes": ["src/engine/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "src/engine has no UI. Keep React out of it.",
+                  "react-dom": "src/engine has no UI. Keep React out of it."
+                },
+                "patterns": [
+                  {
+                    "group": ["../*"],
+                    "message": "src/engine can't import from the app around it. Pass in what it needs instead."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

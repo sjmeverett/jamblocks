@@ -3,8 +3,8 @@ import {
   type Kit,
   newNoiseLayer,
   newOscillatorLayer,
-} from "../library";
-import type { SynthLayer } from "../synth";
+} from "../engine/library";
+import type { SynthLayer } from "../engine/synth";
 import { PlayButton } from "./controls";
 import { LayerEditor } from "./LayerEditor";
 

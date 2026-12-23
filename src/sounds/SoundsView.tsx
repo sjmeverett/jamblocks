@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { InstrumentEditor } from "../editor/InstrumentEditor";
 import { KitEditor } from "../editor/KitEditor";
 import { LibraryJson } from "../editor/LibraryJson";
-import { homeRow, keyLabel, noteName, numberRow, topRow } from "../keys";
 import {
   allIds,
   defaultLibrary,
@@ -13,22 +12,25 @@ import {
   makeId,
   newInstrument,
   newKit,
-} from "../library";
-import { ask } from "../platform";
+} from "../engine/library";
+import { scales as allScales, noteName } from "../engine/music";
+import { makeKit, makeVoice, noteHz, type PlayFn } from "../engine/synth";
 import {
   connectToKeyboard,
-  major,
-  makeKit,
-  makeVoice,
-  minor,
-  noteHz,
-  type PlayFn,
-  pentatonic,
-} from "../synth";
+  homeRow,
+  keyLabel,
+  numberRow,
+  topRow,
+} from "../keyboard";
+import { ask } from "../platform";
 
 const kitKeys = [...topRow, ...numberRow];
 
-const scales = { major, minor, pentatonic } as const;
+const scales = {
+  major: allScales.major,
+  minor: allScales.minor,
+  pentatonic: allScales["major-pentatonic"],
+};
 type ScaleName = keyof typeof scales;
 
 type Selection =

@@ -1,5 +1,5 @@
-import type { InstrumentKind } from "../library";
-import type { SynthLayer, SynthSound } from "../synth";
+import type { InstrumentKind } from "../engine/library";
+import type { SynthLayer, SynthSound } from "../engine/synth";
 import { PlayButton, Section, Select, Slider } from "./controls";
 
 const waves = ["sine", "triangle", "square", "sawtooth", "noise"] as const;

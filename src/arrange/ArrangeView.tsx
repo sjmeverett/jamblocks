@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Player } from "../sequencer";
+import type { Player } from "../engine/sequencer";
 import {
   type ArrangementEntry,
   type Song,
@@ -7,7 +7,7 @@ import {
   stepsPerBar,
   timeline,
   uid,
-} from "../song";
+} from "../engine/song";
 import { sceneColor } from "./colors";
 
 type Props = {

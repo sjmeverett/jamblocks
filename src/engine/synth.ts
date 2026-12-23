@@ -118,8 +118,13 @@ function makeSource(source: SynthSource, frequency: number, at: number) {
   return oscillator;
 }
 
+// starts or restarts audio. Browsers only allow it during a key press or
+// click; WebKit can also leave it "interrupted" (after sleep, or when the
+// output device changes), which resume() recovers from too
 export function resume() {
-  if (ctx.state === "suspended") void ctx.resume();
+  if (ctx.state !== "running" && ctx.state !== "closed") {
+    ctx.resume().catch(() => {});
+  }
 }
 
 export function playSound(
@@ -138,10 +143,6 @@ export function playSound(
     });
 }
 
-export const pentatonic = [0, 2, 4, 7, 9];
-export const major = [0, 2, 4, 5, 7, 9, 11];
-export const minor = [0, 2, 3, 5, 7, 8, 10];
-
 export function noteHz(semitones: number) {
   return 440 * 2 ** ((semitones - 69) / 12);
 }
@@ -153,7 +154,7 @@ export function makeVoice(
   keys: string[],
   sound: SynthSound,
   startNote: number,
-  scale: number[],
+  scale: readonly number[],
 ): Record<string, PlayFn> {
   return Object.fromEntries(
     keys.map((key, i) => [
@@ -194,71 +195,6 @@ function makeNoise() {
   const samples = noise.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
   return noise;
-}
-
-// typing a name shouldn't play notes
-function isTyping(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable || target instanceof HTMLTextAreaElement) {
-    return true;
-  }
-  return (
-    target instanceof HTMLInputElement &&
-    !["range", "checkbox", "radio", "button"].includes(target.type)
-  );
-}
-
-// pass a function to look up the voice on every key press, so edits to the
-// sound are heard straight away without reconnecting
-export function connectToKeyboard(
-  voice: Record<string, PlayFn> | (() => Record<string, PlayFn>),
-) {
-  const held = new Map<string, Stop>();
-
-  const keydown = (e: KeyboardEvent) => {
-    if (isTyping(e.target)) return;
-    resume();
-    const play = (typeof voice === "function" ? voice() : voice)[e.code];
-
-    if (
-      !play ||
-      e.repeat ||
-      e.metaKey ||
-      e.ctrlKey ||
-      e.altKey ||
-      held.has(e.code)
-    ) {
-      return;
-    }
-
-    held.set(e.code, play(master));
-  };
-
-  const keyup = (e: KeyboardEvent) => {
-    held.get(e.code)?.();
-    held.delete(e.code);
-  };
-
-  const blur = () => {
-    held.forEach((stop) => {
-      stop();
-    });
-
-    held.clear();
-  };
-
-  addEventListener("keydown", keydown);
-  addEventListener("keyup", keyup);
-
-  // don't leave notes hanging when the window loses focus
-  addEventListener("blur", blur);
-
-  return () => {
-    removeEventListener("keydown", keydown);
-    removeEventListener("keyup", keyup);
-    removeEventListener("blur", blur);
-    blur();
-  };
 }
 
 import.meta.hot?.dispose(() => void ctx.close());

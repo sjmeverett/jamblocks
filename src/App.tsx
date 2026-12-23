@@ -4,10 +4,10 @@ import "./arrange/arrange.css";
 import "./compose/compose.css";
 import { ArrangeView } from "./arrange/ArrangeView";
 import { ComposeView } from "./compose/ComposeView";
-import { noteNames, type ScaleName, scaleLabel, scales } from "./keys";
-import type { Library } from "./library";
-import { createPlayer, type PlayMode } from "./sequencer";
-import { loadSong, type Song, saveSong } from "./song";
+import type { Library } from "./engine/library";
+import { noteNames, type ScaleName, scaleLabel, scales } from "./engine/music";
+import { createPlayer, type PlayMode } from "./engine/sequencer";
+import { loadSong, type Song, saveSong } from "./engine/song";
 import { SoundsView } from "./sounds/SoundsView";
 import { UpdateButton } from "./UpdateButton";
 

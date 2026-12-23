@@ -1,15 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { sceneColor } from "../arrange/colors";
-import {
-  homeRow,
-  keyboardNotes,
-  maxOctave,
-  minOctave,
-  octaveRange,
-  topRow,
-} from "../keys";
-import { ask } from "../platform";
-import { type Player, playNote, playPad } from "../sequencer";
+import { type Player, playNote, playPad } from "../engine/sequencer";
 import {
   newScene,
   newTrack,
@@ -18,8 +9,18 @@ import {
   sceneSteps,
   type Track,
   uid,
-} from "../song";
-import { connectToKeyboard, ctx, type PlayFn } from "../synth";
+} from "../engine/song";
+import { ctx, type PlayFn } from "../engine/synth";
+import {
+  connectToKeyboard,
+  homeRow,
+  keyboardNotes,
+  maxOctave,
+  minOctave,
+  octaveRange,
+  topRow,
+} from "../keyboard";
+import { ask } from "../platform";
 import { TrackDeck } from "./TrackDeck";
 
 // kit pads go on the home row first, then the row above

@@ -1,5 +1,10 @@
-import { type Instrument, type Kit, type KitPad, makeId } from "../library";
-import { noteHz } from "../synth";
+import {
+  type Instrument,
+  type Kit,
+  type KitPad,
+  makeId,
+} from "../engine/library";
+import { noteHz } from "../engine/synth";
 import { PlayButton, Slider } from "./controls";
 
 type Props = {

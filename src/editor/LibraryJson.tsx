@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type Library, parseLibrary } from "../library";
+import { type Library, parseLibrary } from "../engine/library";
 import { ask } from "../platform";
 
 type Props = {

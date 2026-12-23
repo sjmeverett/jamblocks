@@ -1,6 +1,7 @@
 import { useRef } from "react";
-import { isRoot, keyLabel, noteName, type SongKey } from "../keys";
-import type { Note } from "../song";
+import { isRoot, noteName, type SongKey } from "../engine/music";
+import type { Note } from "../engine/song";
+import { keyLabel } from "../keyboard";
 
 const rowHeight = 22;
 

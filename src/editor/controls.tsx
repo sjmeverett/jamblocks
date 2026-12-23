@@ -1,5 +1,5 @@
 import { type ReactNode, useId, useRef } from "react";
-import { master, playSound, resume, type SynthSound } from "../synth";
+import { master, playSound, resume, type SynthSound } from "../engine/synth";
 
 type SliderProps = {
   label: string;

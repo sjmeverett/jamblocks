@@ -1,13 +1,8 @@
-import {
-  keyboardNotes,
-  maxOctave,
-  minOctave,
-  octaveRange,
-  type SongKey,
-} from "../keys";
-import type { Library } from "../library";
+import type { Library } from "../engine/library";
+import type { SongKey } from "../engine/music";
+import type { Track } from "../engine/song";
+import { keyboardNotes, maxOctave, minOctave, octaveRange } from "../keyboard";
 import { ask } from "../platform";
-import type { Track } from "../song";
 import { DrumGrid } from "./DrumGrid";
 import { PianoRoll } from "./PianoRoll";
 

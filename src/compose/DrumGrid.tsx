@@ -1,6 +1,6 @@
 import { useRef } from "react";
-import { keyLabel } from "../keys";
-import type { Hit } from "../song";
+import type { Hit } from "../engine/song";
+import { keyLabel } from "../keyboard";
 
 const rowHeight = 30;
 

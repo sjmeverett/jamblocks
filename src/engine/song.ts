@@ -1,10 +1,10 @@
-import type { SongKey } from "./keys";
 import {
   defaultLibrary,
   type Library,
   loadLibrary,
   parseLibrary,
 } from "./library";
+import type { SongKey } from "./music";
 
 // --- data model ---
 //
