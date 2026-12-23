@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { type Surprise, surpriseBeat } from "../engine/groove";
+import { surpriseBass } from "../engine/bass";
+import { surpriseBeat } from "../engine/groove";
 import type { Library } from "../engine/library";
 import type { SongKey } from "../engine/music";
 import { stepsPerBar, switchKit, type Track } from "../engine/song";
@@ -15,6 +16,7 @@ type Props = {
   playing: boolean;
   songKey: SongKey;
   padKeys: string[]; // keyboard codes for a kit's pads, in order
+  kick: number[]; // the steps the scene's kick plays on, for bass to follow
   onActivate: () => void;
   onChange: (track: Track) => void;
   onRemove: () => void;
@@ -30,6 +32,7 @@ export function TrackDeck({
   playing,
   songKey,
   padKeys,
+  kick,
   onActivate,
   onChange,
   onRemove,
@@ -46,11 +49,15 @@ export function TrackDeck({
       : undefined;
   const name = (kit ?? instrument)?.name;
 
-  // the last surprise beat, so its style can be shown while it's untouched,
-  // and the next one can be a different style
-  const [surprise, setSurprise] = useState<Surprise>();
+  // the last surprise, so its style can be shown while it's untouched, and
+  // the next one can be a different style. Untouched means the very same
+  // list of notes: any edit makes a new one
+  const [surprise, setSurprise] = useState<{
+    style: string;
+    items: unknown[];
+  }>();
   const surprised =
-    surprise && track.type === "kit" && sameHits(surprise.hits, track.hits);
+    surprise?.items === (track.type === "kit" ? track.hits : track.notes);
 
   const count = track.type === "kit" ? track.hits.length : track.notes.length;
 
@@ -60,17 +67,21 @@ export function TrackDeck({
       track.type === "kit" ? { ...track, hits: [] } : { ...track, notes: [] },
     );
 
-  const rollBeat = () => {
-    if (track.type !== "kit" || !kit) return;
-    const next = surpriseBeat(
-      kit,
-      Math.max(1, Math.round(steps / stepsPerBar)),
-      {
-        avoid: surprise?.style,
-      },
-    );
-    setSurprise(next);
-    onChange({ ...track, hits: next.hits });
+  const bars = Math.max(1, Math.round(steps / stepsPerBar));
+  const canSurprise = track.type === "instrument" || !!kit?.pads.length;
+
+  const roll = () => {
+    const avoid = surprise?.style;
+    if (track.type === "kit") {
+      if (!kit) return;
+      const { style, hits } = surpriseBeat(kit, bars, { avoid });
+      setSurprise({ style, items: hits });
+      onChange({ ...track, hits });
+    } else {
+      const { style, notes } = surpriseBass(songKey, bars, { kick, avoid });
+      setSurprise({ style, items: notes });
+      onChange({ ...track, notes });
+    }
   };
 
   const pads =
@@ -181,15 +192,19 @@ export function TrackDeck({
             padIds={pads.map((p) => p.id)}
           />
         )}
-        {active && track.type === "kit" && kit && kit.pads.length > 0 && (
+        {active && canSurprise && (
           <span className="surprise">
             <button
               type="button"
               className="dice"
-              title="Make up a new beat"
+              title={
+                track.type === "kit"
+                  ? "Make up a new beat"
+                  : "Make up a new bass line"
+              }
               onClick={(e) => {
                 e.stopPropagation();
-                rollBeat();
+                roll();
               }}
             >
               🎲 Surprise me
@@ -264,13 +279,6 @@ export function TrackDeck({
         </p>
       )}
     </section>
-  );
-}
-
-function sameHits(a: { step: number; pad: string }[], b: typeof a) {
-  return (
-    a.length === b.length &&
-    a.every((h) => b.some((x) => x.step === h.step && x.pad === h.pad))
   );
 }
 

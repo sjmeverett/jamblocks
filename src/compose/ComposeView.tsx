@@ -280,6 +280,17 @@ export function ComposeView({
 
   const steps = sceneSteps(scene);
 
+  // where the kick plays: the first pad of the scene's first playing kit,
+  // which is the kick in all the starter kits
+  const kick = (() => {
+    for (const t of scene.tracks) {
+      if (t.type !== "kit" || t.muted) continue;
+      const pad = song.library.kits.find((k) => k.id === t.kit)?.pads[0]?.id;
+      if (pad) return t.hits.filter((h) => h.pad === pad).map((h) => h.step);
+    }
+    return [];
+  })();
+
   return (
     <div
       className={["compose", playing && "playing", recording && "recording"]
@@ -384,6 +395,7 @@ export function ComposeView({
             active={track.id === active?.id}
             songKey={song.key}
             padKeys={padKeys}
+            kick={kick}
             onActivate={() => setActiveId(track.id)}
             onChange={updateTrack}
             onRemove={() =>
