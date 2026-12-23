@@ -1,13 +1,3 @@
-import {
-  arcade,
-  bells,
-  buzzy,
-  organ,
-  round,
-  space,
-  wobble,
-} from "./instruments";
-import { percussion } from "./percussion";
 import type { SynthLayer, SynthSound } from "./synth";
 
 // --- data model ---
@@ -123,71 +113,7 @@ export function newKit(library: Library): Kit {
   return { id: makeId("New kit", allIds(library)), name: "New kit", pads: [] };
 }
 
-// --- defaults, seeded from the hand-written sounds ---
-
-const pluckBass: SynthSound = {
-  name: "Pluck bass",
-  oneShot: false,
-  layers: [
-    {
-      source: { wave: "sawtooth", pitch: { tuned: true, ratio: 1 } },
-      level: 0.3,
-      filter: { type: "lowpass", hz: 900 },
-      envelope: { attack: 0.005, decay: 0.4, sustain: 0.5, release: 0.1 },
-    },
-    {
-      source: { wave: "noise" },
-      level: 0.2,
-      filter: { type: "highpass", hz: 4000 },
-      envelope: { attack: 0.001, decay: 0.03, sustain: 0, release: 0.01 },
-    },
-  ],
-};
-
-export function defaultLibrary(): Library {
-  const tuned = [pluckBass, buzzy, round, wobble, bells, arcade, space, organ];
-
-  const instruments: Instrument[] = [
-    ...tuned.map((s) => ({ ...s, kind: "tuned" as const })),
-    ...percussion.map((s) => ({ ...s, kind: "percussion" as const })),
-  ].map((s) => ({ id: slug(s.name), ...structuredClone(s) }));
-
-  const pad = (instrument: string): KitPad => ({
-    id: `${instrument}-pad`,
-    instrument,
-    gain: 1,
-  });
-
-  return {
-    version: 1,
-    instruments,
-    kits: [
-      {
-        id: "standard",
-        name: "Standard",
-        pads: percussion.map((s) => pad(slug(s.name))),
-      },
-    ],
-  };
-}
-
-// --- persistence ---
-
-const storageKey = "jamblocks.library";
-
-export function loadLibrary(): Library {
-  try {
-    const saved = localStorage.getItem(storageKey);
-    if (saved) return parseLibrary(saved);
-  } catch (e) {
-    console.warn("Couldn't load saved library, using defaults", e);
-  }
-  return defaultLibrary();
-}
-
-export function saveLibrary(library: Library) {
-  localStorage.setItem(storageKey, JSON.stringify(library));
-}
+// --- reading ---
 
 // accepts a bare library, or anything that embeds one (like a song file)
 export function parseLibrary(json: string): Library {

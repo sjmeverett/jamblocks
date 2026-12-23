@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { type Library, parseLibrary } from "../engine/library";
-import { ask } from "../platform";
+import { ask, saveTextFile, tell } from "../platform";
+
+const libraryFiles = { name: "jamblocks library", extensions: ["json"] };
 
 type Props = {
   library: Library;
@@ -24,16 +26,10 @@ export function LibraryJson({ library, onReplace, onReset }: Props) {
     }
   };
 
-  const download = () => {
-    const url = URL.createObjectURL(
-      new Blob([json], { type: "application/json" }),
+  const download = () =>
+    saveTextFile(json, libraryFiles, "jamblocks-library").catch((e) =>
+      tell(`Couldn't save.\n\n${e instanceof Error ? e.message : e}`),
     );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "jamblocks-library.json";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   return (
     <div className="editor json">

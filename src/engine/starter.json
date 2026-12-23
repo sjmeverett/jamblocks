@@ -1,0 +1,973 @@
+{
+  "version": 1,
+  "name": "Untitled",
+  "bpm": 104,
+  "key": {
+    "root": 0,
+    "scale": "minor"
+  },
+  "library": {
+    "version": 1,
+    "instruments": [
+      {
+        "id": "pluck-bass",
+        "name": "Pluck bass",
+        "oneShot": false,
+        "layers": [
+          {
+            "source": {
+              "wave": "sawtooth",
+              "pitch": {
+                "tuned": true,
+                "ratio": 1
+              }
+            },
+            "level": 0.3,
+            "filter": {
+              "type": "lowpass",
+              "hz": 900
+            },
+            "envelope": {
+              "attack": 0.005,
+              "decay": 0.4,
+              "sustain": 0.5,
+              "release": 0.1
+            }
+          },
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.2,
+            "filter": {
+              "type": "highpass",
+              "hz": 4000
+            },
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.03,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ],
+        "kind": "tuned"
+      },
+      {
+        "id": "buzzy",
+        "name": "Buzzy",
+        "oneShot": false,
+        "layers": [
+          {
+            "source": {
+              "wave": "sawtooth",
+              "pitch": {
+                "tuned": true,
+                "ratio": 1
+              }
+            },
+            "level": 0.275,
+            "filter": {
+              "type": "lowpass",
+              "hz": 900,
+              "sweep": {
+                "octaves": 1.6,
+                "time": 0.36
+              }
+            },
+            "envelope": {
+              "attack": 0.005,
+              "decay": 0.54,
+              "sustain": 0.5,
+              "release": 0.08
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": true,
+                "ratio": 0.9965402628278678
+              }
+            },
+            "level": 0.1375,
+            "filter": {
+              "type": "lowpass",
+              "hz": 900,
+              "sweep": {
+                "octaves": 1.6,
+                "time": 0.36
+              }
+            },
+            "envelope": {
+              "attack": 0.005,
+              "decay": 0.54,
+              "sustain": 0.5,
+              "release": 0.08
+            }
+          }
+        ],
+        "kind": "tuned"
+      },
+      {
+        "id": "round",
+        "name": "Round",
+        "oneShot": false,
+        "layers": [
+          {
+            "source": {
+              "wave": "triangle",
+              "pitch": {
+                "tuned": true,
+                "ratio": 1
+              }
+            },
+            "level": 0.63,
+            "filter": {
+              "type": "lowpass",
+              "hz": 2400
+            },
+            "envelope": {
+              "attack": 0.008,
+              "decay": 0.9,
+              "sustain": 0.7,
+              "release": 0.1
+            }
+          },
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": true,
+                "ratio": 2
+              }
+            },
+            "level": 0.175,
+            "filter": {
+              "type": "lowpass",
+              "hz": 2400
+            },
+            "envelope": {
+              "attack": 0.008,
+              "decay": 0.9,
+              "sustain": 0.7,
+              "release": 0.1
+            }
+          }
+        ],
+        "kind": "tuned"
+      },
+      {
+        "id": "wobble",
+        "name": "Wobble",
+        "oneShot": false,
+        "layers": [
+          {
+            "source": {
+              "wave": "sawtooth",
+              "pitch": {
+                "tuned": true,
+                "ratio": 0.9959648048147479
+              }
+            },
+            "level": 0.275,
+            "filter": {
+              "type": "lowpass",
+              "hz": 500,
+              "lfo": {
+                "hz": 3.47,
+                "cents": 1488
+              }
+            },
+            "envelope": {
+              "attack": 0.01,
+              "decay": 0.9,
+              "sustain": 0.9,
+              "release": 0.1
+            }
+          },
+          {
+            "source": {
+              "wave": "sawtooth",
+              "pitch": {
+                "tuned": true,
+                "ratio": 1.004051543955916
+              }
+            },
+            "level": 0.275,
+            "filter": {
+              "type": "lowpass",
+              "hz": 500,
+              "lfo": {
+                "hz": 3.47,
+                "cents": 1488
+              }
+            },
+            "envelope": {
+              "attack": 0.01,
+              "decay": 0.9,
+              "sustain": 0.9,
+              "release": 0.1
+            }
+          }
+        ],
+        "kind": "tuned"
+      },
+      {
+        "id": "bells",
+        "name": "Bells",
+        "oneShot": false,
+        "layers": [
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": true,
+                "ratio": 1
+              }
+            },
+            "level": 0.385,
+            "filter": {
+              "type": "lowpass",
+              "hz": 9000
+            },
+            "envelope": {
+              "attack": 0.003,
+              "decay": 0.9,
+              "sustain": 0.12,
+              "release": 0.5
+            }
+          },
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": true,
+                "ratio": 4
+              }
+            },
+            "level": 0.11,
+            "filter": {
+              "type": "lowpass",
+              "hz": 9000
+            },
+            "envelope": {
+              "attack": 0.003,
+              "decay": 0.9,
+              "sustain": 0.12,
+              "release": 0.5
+            }
+          },
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": true,
+                "ratio": 2.003468740469392
+              }
+            },
+            "level": 0.11,
+            "filter": {
+              "type": "lowpass",
+              "hz": 9000
+            },
+            "envelope": {
+              "attack": 0.003,
+              "decay": 0.9,
+              "sustain": 0.12,
+              "release": 0.5
+            }
+          }
+        ],
+        "kind": "tuned"
+      },
+      {
+        "id": "arcade",
+        "name": "Arcade",
+        "oneShot": false,
+        "layers": [
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": true,
+                "ratio": 1
+              }
+            },
+            "level": 0.16,
+            "filter": {
+              "type": "lowpass",
+              "hz": 4000
+            },
+            "envelope": {
+              "attack": 0.004,
+              "decay": 0.6,
+              "sustain": 0.6,
+              "release": 0.05
+            }
+          }
+        ],
+        "kind": "tuned"
+      },
+      {
+        "id": "space",
+        "name": "Space",
+        "oneShot": false,
+        "layers": [
+          {
+            "source": {
+              "wave": "sawtooth",
+              "pitch": {
+                "tuned": true,
+                "ratio": 0.9948148855014217
+              }
+            },
+            "level": 0.14,
+            "filter": {
+              "type": "lowpass",
+              "hz": 2600
+            },
+            "envelope": {
+              "attack": 0.06,
+              "decay": 1.2,
+              "sustain": 0.8,
+              "release": 0.45
+            }
+          },
+          {
+            "source": {
+              "wave": "sawtooth",
+              "pitch": {
+                "tuned": true,
+                "ratio": 1.005212140041476
+              }
+            },
+            "level": 0.14,
+            "filter": {
+              "type": "lowpass",
+              "hz": 2600
+            },
+            "envelope": {
+              "attack": 0.06,
+              "decay": 1.2,
+              "sustain": 0.8,
+              "release": 0.45
+            }
+          },
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": true,
+                "ratio": 0.5
+              }
+            },
+            "level": 0.12,
+            "filter": {
+              "type": "lowpass",
+              "hz": 2600
+            },
+            "envelope": {
+              "attack": 0.06,
+              "decay": 1.2,
+              "sustain": 0.8,
+              "release": 0.45
+            }
+          }
+        ],
+        "kind": "tuned"
+      },
+      {
+        "id": "organ",
+        "name": "Organ",
+        "oneShot": false,
+        "layers": [
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": true,
+                "ratio": 1
+              }
+            },
+            "level": 0.25,
+            "filter": {
+              "type": "lowpass",
+              "hz": 8000
+            },
+            "envelope": {
+              "attack": 0.01,
+              "decay": 0.3,
+              "sustain": 0.95,
+              "release": 0.06
+            }
+          },
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": true,
+                "ratio": 2
+              }
+            },
+            "level": 0.15,
+            "filter": {
+              "type": "lowpass",
+              "hz": 8000
+            },
+            "envelope": {
+              "attack": 0.01,
+              "decay": 0.3,
+              "sustain": 0.95,
+              "release": 0.06
+            }
+          },
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": true,
+                "ratio": 3
+              }
+            },
+            "level": 0.1,
+            "filter": {
+              "type": "lowpass",
+              "hz": 8000
+            },
+            "envelope": {
+              "attack": 0.01,
+              "decay": 0.3,
+              "sustain": 0.95,
+              "release": 0.06
+            }
+          }
+        ],
+        "kind": "tuned"
+      },
+      {
+        "id": "kick",
+        "name": "Kick",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": false,
+                "hz": 45
+              },
+              "slide": {
+                "semitones": 22,
+                "time": 0.19
+              }
+            },
+            "level": 0.9,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.15,
+              "sustain": 0,
+              "release": 0.01
+            }
+          },
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.3,
+            "delay": 0,
+            "filter": {
+              "type": "lowpass",
+              "hz": 1200
+            },
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.01,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ],
+        "kind": "percussion"
+      },
+      {
+        "id": "snare",
+        "name": "Snare",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "triangle",
+              "pitch": {
+                "tuned": false,
+                "hz": 140
+              },
+              "slide": {
+                "semitones": 8,
+                "time": 0.07
+              }
+            },
+            "level": 0.35,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.06,
+              "sustain": 0,
+              "release": 0.01
+            }
+          },
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.4,
+            "delay": 0,
+            "filter": {
+              "type": "highpass",
+              "hz": 1500
+            },
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.08,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ],
+        "kind": "percussion"
+      },
+      {
+        "id": "hat",
+        "name": "Hat",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.35,
+            "delay": 0,
+            "filter": {
+              "type": "highpass",
+              "hz": 8000
+            },
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.025,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ],
+        "kind": "percussion"
+      },
+      {
+        "id": "open-hat",
+        "name": "Open hat",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.3,
+            "delay": 0,
+            "filter": {
+              "type": "highpass",
+              "hz": 7000
+            },
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.16,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ],
+        "kind": "percussion"
+      },
+      {
+        "id": "clap",
+        "name": "Clap",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.6,
+            "delay": 0,
+            "filter": {
+              "type": "bandpass",
+              "hz": 1500
+            },
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.013,
+              "sustain": 0,
+              "release": 0.01
+            }
+          },
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.6,
+            "delay": 0.02,
+            "filter": {
+              "type": "bandpass",
+              "hz": 1500
+            },
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.013,
+              "sustain": 0,
+              "release": 0.01
+            }
+          },
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.7,
+            "delay": 0.04,
+            "filter": {
+              "type": "bandpass",
+              "hz": 1500
+            },
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.07,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ],
+        "kind": "percussion"
+      },
+      {
+        "id": "low-tom",
+        "name": "Low tom",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": false,
+                "hz": 70
+              },
+              "slide": {
+                "semitones": 12,
+                "time": 0.21
+              }
+            },
+            "level": 0.7,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.15,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ],
+        "kind": "percussion"
+      },
+      {
+        "id": "high-tom",
+        "name": "High tom",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": false,
+                "hz": 140
+              },
+              "slide": {
+                "semitones": 11,
+                "time": 0.17
+              }
+            },
+            "level": 0.6,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.12,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ],
+        "kind": "percussion"
+      },
+      {
+        "id": "cowbell",
+        "name": "Cowbell",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 540
+              }
+            },
+            "level": 0.12,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.1,
+              "sustain": 0,
+              "release": 0.01
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 800
+              }
+            },
+            "level": 0.12,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.1,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ],
+        "kind": "percussion"
+      },
+      {
+        "id": "stick",
+        "name": "Stick",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "triangle",
+              "pitch": {
+                "tuned": false,
+                "hz": 1500
+              },
+              "slide": {
+                "semitones": 2,
+                "time": 0.02
+              }
+            },
+            "level": 0.45,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.018,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ],
+        "kind": "percussion"
+      },
+      {
+        "id": "crash",
+        "name": "Crash",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.3,
+            "delay": 0,
+            "filter": {
+              "type": "highpass",
+              "hz": 4500
+            },
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.6,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ],
+        "kind": "percussion"
+      }
+    ],
+    "kits": [
+      {
+        "id": "standard",
+        "name": "Standard",
+        "pads": [
+          {
+            "id": "kick-pad",
+            "instrument": "kick",
+            "gain": 1
+          },
+          {
+            "id": "snare-pad",
+            "instrument": "snare",
+            "gain": 1
+          },
+          {
+            "id": "hat-pad",
+            "instrument": "hat",
+            "gain": 1
+          },
+          {
+            "id": "open-hat-pad",
+            "instrument": "open-hat",
+            "gain": 1
+          },
+          {
+            "id": "clap-pad",
+            "instrument": "clap",
+            "gain": 1
+          },
+          {
+            "id": "low-tom-pad",
+            "instrument": "low-tom",
+            "gain": 1
+          },
+          {
+            "id": "high-tom-pad",
+            "instrument": "high-tom",
+            "gain": 1
+          },
+          {
+            "id": "cowbell-pad",
+            "instrument": "cowbell",
+            "gain": 1
+          },
+          {
+            "id": "stick-pad",
+            "instrument": "stick",
+            "gain": 1
+          },
+          {
+            "id": "crash-pad",
+            "instrument": "crash",
+            "gain": 1
+          }
+        ]
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "bars": 1,
+      "tracks": [
+        {
+          "id": "drums",
+          "muted": false,
+          "solo": false,
+          "type": "kit",
+          "kit": "standard",
+          "hits": [
+            {
+              "step": 0,
+              "pad": "kick-pad"
+            },
+            {
+              "step": 6,
+              "pad": "kick-pad"
+            },
+            {
+              "step": 8,
+              "pad": "kick-pad"
+            },
+            {
+              "step": 4,
+              "pad": "snare-pad"
+            },
+            {
+              "step": 12,
+              "pad": "snare-pad"
+            },
+            {
+              "step": 0,
+              "pad": "hat-pad"
+            },
+            {
+              "step": 2,
+              "pad": "hat-pad"
+            },
+            {
+              "step": 4,
+              "pad": "hat-pad"
+            },
+            {
+              "step": 6,
+              "pad": "hat-pad"
+            },
+            {
+              "step": 8,
+              "pad": "hat-pad"
+            },
+            {
+              "step": 10,
+              "pad": "hat-pad"
+            },
+            {
+              "step": 12,
+              "pad": "hat-pad"
+            },
+            {
+              "step": 14,
+              "pad": "hat-pad"
+            }
+          ]
+        },
+        {
+          "id": "bass",
+          "muted": false,
+          "solo": false,
+          "type": "instrument",
+          "instrument": "pluck-bass",
+          "octave": 2,
+          "notes": [
+            {
+              "step": 0,
+              "note": 36,
+              "length": 3
+            },
+            {
+              "step": 3,
+              "note": 36,
+              "length": 2
+            },
+            {
+              "step": 6,
+              "note": 43,
+              "length": 2
+            },
+            {
+              "step": 8,
+              "note": 41,
+              "length": 3
+            },
+            {
+              "step": 12,
+              "note": 39,
+              "length": 2
+            },
+            {
+              "step": 14,
+              "note": 38,
+              "length": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "intro-block",
+      "scene": "intro",
+      "repeats": 4
+    }
+  ]
+}

@@ -4,7 +4,6 @@ import { KitEditor } from "../editor/KitEditor";
 import { LibraryJson } from "../editor/LibraryJson";
 import {
   allIds,
-  defaultLibrary,
   type Instrument,
   type InstrumentKind,
   type Kit,
@@ -14,6 +13,7 @@ import {
   newKit,
 } from "../engine/library";
 import { scales as allScales, noteName } from "../engine/music";
+import { starterSong } from "../engine/song";
 import { makeKit, makeVoice, noteHz, type PlayFn } from "../engine/synth";
 import {
   connectToKeyboard,
@@ -303,7 +303,7 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
           <LibraryJson
             library={library}
             onReplace={replaceLibrary}
-            onReset={() => replaceLibrary(defaultLibrary())}
+            onReset={() => replaceLibrary(starterSong().library)}
           />
         )}
       </main>

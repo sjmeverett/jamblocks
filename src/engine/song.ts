@@ -1,10 +1,6 @@
-import {
-  defaultLibrary,
-  type Library,
-  loadLibrary,
-  parseLibrary,
-} from "./library";
+import { type Library, parseLibrary } from "./library";
 import type { SongKey } from "./music";
+import starter from "./starter.json";
 
 // --- data model ---
 //
@@ -127,60 +123,14 @@ export function audibleTracks(scene: Scene) {
   return soloed.length ? soloed : scene.tracks.filter((t) => !t.muted);
 }
 
-// --- default song: a little groove to start from ---
+// --- the starter song: what a new song begins as ---
+//
+// It's an ordinary song file (starter.json), so it can be opened, changed
+// and saved back over itself to change what new songs start with
 
-export function defaultSong(library = defaultLibrary()): Song {
-  const kit = library.kits[0];
-  const padFor = (instrument: string) =>
-    kit?.pads.find((p) => p.instrument === instrument)?.id;
-
-  const beat = (instrument: string, steps: number[]) => {
-    const pad = padFor(instrument);
-    return pad ? steps.map((step) => ({ step, pad })) : [];
-  };
-
-  const tracks: Track[] = [];
-
-  if (kit) {
-    tracks.push({
-      ...(newTrack("kit", kit.id) as KitTrack),
-      hits: [
-        ...beat("kick", [0, 6, 8]),
-        ...beat("snare", [4, 12]),
-        ...beat("hat", [0, 2, 4, 6, 8, 10, 12, 14]),
-      ],
-    });
-  }
-
-  const bass = library.instruments.find((i) => i.kind === "tuned");
-  if (bass) {
-    const n = (step: number, note: number, length = 2): Note => ({
-      step,
-      note,
-      length,
-    });
-    tracks.push({
-      ...(newTrack("instrument", bass.id, 2) as InstrumentTrack),
-      notes: [
-        n(0, 36, 3),
-        n(3, 36),
-        n(6, 43),
-        n(8, 41, 3),
-        n(12, 39),
-        n(14, 38),
-      ],
-    });
-  }
-
-  return {
-    version: 1,
-    name: "Untitled",
-    bpm: 104,
-    key: { root: 0, scale: "minor" }, // the starter bass line is in C minor
-    library,
-    scenes: [{ id: "intro", name: "Intro", bars: 1, tracks }],
-    arrangement: [{ id: uid("block"), scene: "intro", repeats: 4 }],
-  };
+export function starterSong(): Song {
+  // parsing gives a fresh copy each time, checked like any file
+  return parseSong(JSON.stringify(starter));
 }
 
 // --- persistence ---
@@ -194,8 +144,7 @@ export function loadSong(): Song {
   } catch (e) {
     console.warn("Couldn't load saved song, starting fresh", e);
   }
-  // carry over a library edited before songs existed
-  return defaultSong(loadLibrary());
+  return starterSong();
 }
 
 export function saveSong(song: Song) {

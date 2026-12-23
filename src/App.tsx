@@ -8,8 +8,10 @@ import type { Library } from "./engine/library";
 import { noteNames, type ScaleName, scaleLabel, scales } from "./engine/music";
 import { createPlayer, type PlayMode } from "./engine/sequencer";
 import { loadSong, type Song, saveSong } from "./engine/song";
+import { FileMenu } from "./FileMenu";
 import { SoundsView } from "./sounds/SoundsView";
 import { UpdateButton } from "./UpdateButton";
+import { useSongFile } from "./useSongFile";
 
 type View = "compose" | "arrange" | "sounds";
 
@@ -45,6 +47,17 @@ function App() {
     setPlaying(player.playing());
   }, [player, playMode]);
 
+  // opening a file or starting a new song: stop, and show its first scene
+  const onReplaced = useCallback(
+    (next: Song) => {
+      player.stop();
+      setPlaying(false);
+      setSceneId(next.scenes[0]?.id ?? "");
+    },
+    [player],
+  );
+  const songFile = useSongFile(song, setSong, onReplaced);
+
   const show = (next: View) => {
     setView(next);
     if (next === "compose") setPlayMode("scene");
@@ -79,6 +92,7 @@ function App() {
     <div className="app">
       <header className="topbar">
         <h1>jamblocks</h1>
+        <FileMenu {...songFile} />
         <nav className="views">
           {(Object.keys(viewNames) as View[]).map((v) => (
             <button
