@@ -35,6 +35,9 @@ type TrackBase = {
   id: string;
   muted: boolean;
   solo: boolean;
+  // 0 plays straight; up to 1 pushes every other sixteenth late, by up to
+  // half a step, for a shuffle. Missing in older songs, which play straight
+  swing?: number;
 };
 
 export type InstrumentTrack = TrackBase & {
@@ -97,6 +100,37 @@ export function timeline(song: Song) {
 export const sceneSteps = (scene: Scene) => scene.bars * stepsPerBar;
 
 export const stepSeconds = (bpm: number) => 60 / bpm / stepsPerBeat;
+
+// --- swing ---
+//
+// Swing plays the off-beat sixteenths (steps 1, 3, 5...) late, so pairs of
+// sixteenths go long-short, like a shuffle. At full swing an off-beat lands
+// half a step late, three quarters of the way to the next step, the classic
+// heavy drum machine swing. The notes stay on their steps: only when they
+// sound moves
+
+export const maxSwingDelay = 0.5; // in steps
+
+// how late a step sounds, in steps
+export const swingDelay = (step: number, swing = 0) =>
+  step % 2 === 1 ? swing * maxSwingDelay : 0;
+
+// the step a moment in the scene (in fractional steps, straight time)
+// belongs to, allowing for swing: a press right on a late off-beat lands on
+// that off-beat, not the step after it
+export function nearestStep(at: number, swing: number, steps: number) {
+  let best = Math.round(at);
+  for (let k = Math.floor(at) - 1; k <= Math.floor(at) + 1; k++) {
+    const d = Math.abs(
+      k + swingDelay(((k % steps) + steps) % steps, swing) - at,
+    );
+    const b = Math.abs(
+      best + swingDelay(((best % steps) + steps) % steps, swing) - at,
+    );
+    if (d < b) best = k;
+  }
+  return ((best % steps) + steps) % steps;
+}
 
 // tracks and scenes aren't referred to by anything yet, so short random ids
 export const uid = (prefix: string) =>

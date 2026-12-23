@@ -169,6 +169,24 @@ input.tab {
   .dice {
     font-weight: 600;
   }
+  .swing {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 6px;
+    font-size: 12px;
+    color: var(--muted);
+
+    input {
+      width: 80px;
+      accent-color: var(--color);
+    }
+    .amount {
+      min-width: 32px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-h);
+    }
+  }
   .surprise-style {
     margin-left: 2px;
     font-size: 12px;

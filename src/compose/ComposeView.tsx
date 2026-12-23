@@ -5,6 +5,7 @@ import {
   lengthenScene,
   mergeRepeats,
   type Note,
+  nearestStep,
   newScene,
   newTrack,
   type Scene,
@@ -129,7 +130,8 @@ export function ComposeView({
       const at = recording ? player.heardAt() : null;
       // only into the scene that's playing, which is the open one
       if (!at || at.scene !== scene?.id) return stop;
-      const step = Math.round(at.step) % at.steps;
+      // the nearest step, allowing for the track's swing
+      const step = nearestStep(at.step, active?.swing ?? 0, at.steps);
       const release = write(step, at.steps);
       return (end) => {
         stop(end);

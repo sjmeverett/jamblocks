@@ -8,6 +8,7 @@ import {
   stepSeconds,
   stepsPerBar,
   stepsPerBeat,
+  swingDelay,
   timeline,
 } from "./song";
 import {
@@ -140,20 +141,22 @@ export function createPlayer(initial: State): Player {
     }
 
     for (const track of audibleTracks(scene)) {
+      // off-beats sound late on a swung track
+      const swung = time + swingDelay(s, track.swing) * dur;
       if (track.type === "instrument") {
         for (const n of track.notes) {
           if (n.step !== s) continue;
           const note = rowNote(song.key, track.octave, n.row);
-          const stop = playNote(song.library, track.instrument, note, time);
-          const end = time + n.length * dur;
+          const stop = playNote(song.library, track.instrument, note, swung);
+          const end = swung + n.length * dur;
           stop(end);
           voices.push({ stop, until: end });
         }
       } else {
         for (const h of track.hits) {
           if (h.step !== s) continue;
-          const stop = playPad(song.library, track.kit, h.pad, time);
-          voices.push({ stop, until: time + 2 });
+          const stop = playPad(song.library, track.kit, h.pad, swung);
+          voices.push({ stop, until: swung + 2 });
         }
       }
     }

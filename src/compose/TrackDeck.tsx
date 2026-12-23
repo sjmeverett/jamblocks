@@ -225,6 +225,29 @@ export function TrackDeck({
             Clear
           </button>
         )}
+        {active && (
+          // biome-ignore lint/a11y/useKeyWithClickEvents: only stops clicks reaching the header
+          <label
+            className="swing"
+            title="Swing: plays every other sixteenth a little late, for a shuffle"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span>Swing</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round((track.swing ?? 0) * 100)}
+              onChange={(e) =>
+                onChange({ ...track, swing: Number(e.target.value) / 100 })
+              }
+            />
+            <span className="amount">
+              {Math.round((track.swing ?? 0) * 100)}%
+            </span>
+          </label>
+        )}
         {active && surprised && (
           <span className="surprise-style">{surprise.style}</span>
         )}
