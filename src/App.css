@@ -237,6 +237,53 @@
   }
 }
 
+.update-wrap {
+  position: relative;
+}
+
+.update-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  width: 320px;
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  font-size: 13px;
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: var(--text-h);
+  }
+  .notes {
+    margin: 0;
+    max-height: 240px;
+    overflow: auto;
+    white-space: pre-line;
+    color: var(--text-h);
+  }
+  .buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    font-weight: 600;
+  }
+  .small {
+    margin: 8px 0 0;
+    font-size: 11px;
+  }
+}
+
 .bpm {
   display: flex;
   align-items: center;

@@ -1,6 +1,14 @@
 # Builds the Mac app and publishes it as a GitHub Release whenever a version
-# tag is pushed (npm version patch && git push --follow-tags). Installed
-# copies find it through the release's latest.json and offer to update.
+# tag is pushed. Installed copies find it through the release's latest.json
+# and offer to update.
+#
+# The release notes are the tag's message, so tag with one:
+#
+#   git tag -a v1.2.3 -m "What's new…"   (or -F notes.md for a file)
+#
+# They go on the GitHub release and into latest.json, where the app shows
+# them as "What's new" when it offers the update. A tag without a message
+# gets a plain one-liner instead.
 #
 # Needs two repository secrets (Settings → Secrets and variables → Actions):
 #   TAURI_SIGNING_PRIVATE_KEY           contents of ~/.tauri/jamblocks.key
@@ -19,6 +27,26 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+
+      # the tag's message, if it has one. Checkout can leave the tag as a
+      # plain pointer to the commit, so fetch it properly first. A tag made
+      # without -a has no message of its own (git would hand back the
+      # commit's), so those get the one-liner
+      - name: Read the release notes
+        id: notes
+        run: |
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          if [ "$(git cat-file -t "refs/tags/$GITHUB_REF_NAME")" = tag ]; then
+            notes="$(git tag -l --format='%(contents:subject)%0a%0a%(contents:body)' "$GITHUB_REF_NAME")"
+          fi
+          if [ -z "${notes// }" ]; then
+            notes="Download the .dmg below to install, or update from inside the app."
+          fi
+          {
+            echo "body<<END_OF_NOTES"
+            printf '%s\n' "$notes"
+            echo "END_OF_NOTES"
+          } >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v4
         with:
@@ -44,7 +72,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: jamblocks ${{ github.ref_name }}
-          releaseBody: Download the .dmg below to install, or update from inside the app.
+          releaseBody: ${{ steps.notes.outputs.body }}
           # published straight away: drafts don't count as the latest release,
           # so installed apps wouldn't see them
           releaseDraft: false
