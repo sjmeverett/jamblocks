@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import "./App.css";
 import "./arrange/arrange.css";
 import "./compose/compose.css";
@@ -11,6 +11,7 @@ import { loadSong, type Song, saveSong } from "./engine/song";
 import { FileMenu } from "./FileMenu";
 import { SoundsView } from "./sounds/SoundsView";
 import { UpdateButton } from "./UpdateButton";
+import { useHistory } from "./useHistory";
 import { useSongFile } from "./useSongFile";
 
 type View = "compose" | "arrange" | "sounds";
@@ -22,15 +23,17 @@ const viewNames: Record<View, string> = {
 };
 
 function App() {
-  const [song, setSong] = useState<Song>(loadSong);
+  // keys write into the open track while the scene loops (Compose only)
+  const [recording, setRecording] = useState(false);
+  // a whole recording take undoes in one go
+  const history = useHistory<Song>(loadSong, recording);
+  const { value: song, set: setSong, undo, redo } = history;
   const [view, setView] = useState<View>("compose");
   const [sceneId, setSceneId] = useState(() => song.scenes[0]?.id ?? "");
   const [playing, setPlaying] = useState(false);
   // Compose loops the open scene; Arrange plays the song. Sounds keeps
   // whichever you came from, so you can tweak sounds while either plays
   const [playMode, setPlayMode] = useState<PlayMode>("scene");
-  // keys write into the open track while the scene loops (Compose only)
-  const [recording, setRecording] = useState(false);
 
   useEffect(() => saveSong(song), [song]);
 
@@ -81,7 +84,34 @@ function App() {
     },
     [player],
   );
-  const songFile = useSongFile(song, setSong, onReplaced);
+  const { reset, setQuietly } = history;
+  const songFileSet = useMemo(
+    () => ({ replace: reset, rename: setQuietly }),
+    [reset, setQuietly],
+  );
+  const songFile = useSongFile(song, songFileSet, onReplaced);
+
+  // ⌘Z undo, ⇧⌘Z or ⌘Y redo (Ctrl elsewhere). In a text box they're left
+  // to the box, which has its own undo
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const action =
+        e.code === "KeyZ"
+          ? e.shiftKey
+            ? redo
+            : undo
+          : e.code === "KeyY"
+            ? redo
+            : undefined;
+      if (!action) return;
+      if ((e.target as HTMLElement)?.closest?.("input, textarea")) return;
+      e.preventDefault();
+      action();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [undo, redo]);
 
   const show = (next: View) => {
     setView(next);
@@ -131,6 +161,28 @@ function App() {
             </button>
           ))}
         </nav>
+        <div className="undo">
+          <button
+            type="button"
+            className="undo-button"
+            title="Undo (⌘Z)"
+            aria-label="Undo"
+            disabled={!history.canUndo}
+            onClick={undo}
+          >
+            <UndoIcon />
+          </button>
+          <button
+            type="button"
+            className="undo-button"
+            title="Redo (⇧⌘Z)"
+            aria-label="Redo"
+            disabled={!history.canRedo}
+            onClick={redo}
+          >
+            <UndoIcon redo />
+          </button>
+        </div>
         <span className="spacer" />
         <UpdateButton />
         {view === "compose" && (
@@ -232,6 +284,20 @@ function App() {
         />
       )}
     </div>
+  );
+}
+
+function UndoIcon({ redo = false }: { redo?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      aria-hidden
+      style={redo ? { transform: "scaleX(-1)" } : undefined}
+    >
+      <path d="M5 3L2 6l3 3M2 6h7.5a4 4 0 0 1 0 8H7" />
+    </svg>
   );
 }
 

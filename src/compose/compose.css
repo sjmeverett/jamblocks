@@ -163,6 +163,18 @@ input.tab {
       color: var(--danger);
     }
   }
+  .surprise {
+    margin-left: 6px;
+  }
+  .dice {
+    font-weight: 600;
+  }
+  .surprise-style {
+    margin-left: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color);
+  }
   .remove {
     border: none;
     background: none;

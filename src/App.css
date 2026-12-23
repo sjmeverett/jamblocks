@@ -101,6 +101,30 @@
   }
 }
 
+.undo {
+  display: flex;
+  gap: 4px;
+
+  .undo-button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 30px;
+    padding: 0;
+
+    svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    &:disabled {
+      opacity: 0.35;
+    }
+  }
+}
+
 .record {
   font-weight: 600;
   color: var(--rec);

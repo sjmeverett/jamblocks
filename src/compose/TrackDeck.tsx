@@ -1,6 +1,8 @@
+import { useState } from "react";
+import { type Surprise, surpriseBeat } from "../engine/groove";
 import type { Library } from "../engine/library";
 import type { SongKey } from "../engine/music";
-import { switchKit, type Track } from "../engine/song";
+import { stepsPerBar, switchKit, type Track } from "../engine/song";
 import { maxOctave, minOctave, octaveRange, trackRowList } from "../keyboard";
 import { ask } from "../platform";
 import { DrumGrid } from "./DrumGrid";
@@ -44,6 +46,33 @@ export function TrackDeck({
       ? library.instruments.find((i) => i.id === track.instrument)
       : undefined;
   const name = (kit ?? instrument)?.name;
+
+  // the last surprise beat, so its style can be shown while it's untouched,
+  // and the next one can be a different style
+  const [surprise, setSurprise] = useState<Surprise>();
+  const surprised =
+    surprise && track.type === "kit" && sameHits(surprise.hits, track.hits);
+
+  const count = track.type === "kit" ? track.hits.length : track.notes.length;
+
+  // no questions: Undo brings it back
+  const clear = () =>
+    onChange(
+      track.type === "kit" ? { ...track, hits: [] } : { ...track, notes: [] },
+    );
+
+  const rollBeat = () => {
+    if (track.type !== "kit" || !kit) return;
+    const next = surpriseBeat(
+      kit,
+      Math.max(1, Math.round(steps / stepsPerBar)),
+      {
+        avoid: surprise?.style,
+      },
+    );
+    setSurprise(next);
+    onChange({ ...track, hits: next.hits });
+  };
 
   const pads =
     kit?.pads.map((p, i) => ({
@@ -153,6 +182,38 @@ export function TrackDeck({
             padIds={pads.map((p) => p.id)}
           />
         )}
+        {active && track.type === "kit" && kit && kit.pads.length > 0 && (
+          <span className="surprise">
+            <button
+              type="button"
+              className="dice"
+              title="Make up a new beat"
+              onClick={(e) => {
+                e.stopPropagation();
+                rollBeat();
+              }}
+            >
+              🎲 Surprise me
+            </button>
+          </span>
+        )}
+        {active && (
+          <button
+            type="button"
+            className="clear"
+            title="Clear the whole track"
+            disabled={!count}
+            onClick={(e) => {
+              e.stopPropagation();
+              clear();
+            }}
+          >
+            Clear
+          </button>
+        )}
+        {active && surprised && (
+          <span className="surprise-style">{surprise.style}</span>
+        )}
         {active && <span className="spacer" />}
 
         <button
@@ -161,8 +222,6 @@ export function TrackDeck({
           title="Remove track"
           onClick={async (e) => {
             e.stopPropagation();
-            const count =
-              track.type === "kit" ? track.hits.length : track.notes.length;
             if (
               !count ||
               (await ask(
@@ -214,6 +273,13 @@ export function TrackDeck({
         </p>
       )}
     </section>
+  );
+}
+
+function sameHits(a: { step: number; pad: string }[], b: typeof a) {
+  return (
+    a.length === b.length &&
+    a.every((h) => b.some((x) => x.step === h.step && x.pad === h.pad))
   );
 }
 

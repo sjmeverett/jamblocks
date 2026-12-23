@@ -24,7 +24,12 @@ function loadFileState(song: Song): FileState {
 
 export function useSongFile(
   song: Song,
-  setSong: (song: Song) => void,
+  set: {
+    // a different song: starts a fresh undo history
+    replace: (song: Song) => void;
+    // the same song under its file's name
+    rename: (song: Song) => void;
+  },
   // called when a different song replaces this one
   onReplaced: (song: Song) => void,
 ) {
@@ -41,11 +46,11 @@ export function useSongFile(
 
   const replace = useCallback(
     (next: Song, state: FileState) => {
-      setSong(next);
+      set.replace(next);
       setFile(state);
       onReplaced(next);
     },
-    [setSong, onReplaced],
+    [set, onReplaced],
   );
 
   const okToDiscard = useCallback(
@@ -92,13 +97,13 @@ export function useSongFile(
         if (!saved) return;
         // the song carries its name, so it matches the file
         const named = { ...song, name: saved.name };
-        if (named.name !== song.name) setSong(named);
+        if (named.name !== song.name) set.rename(named);
         setFile({ ...saved, saved: JSON.stringify(named) });
       } catch (e) {
         await tell(`Couldn't save.\n\n${e instanceof Error ? e.message : e}`);
       }
     },
-    [song, file, setSong],
+    [song, file, set],
   );
 
   // ⌘N new, ⌘O open, ⌘S save, ⇧⌘S save as (Ctrl elsewhere)
