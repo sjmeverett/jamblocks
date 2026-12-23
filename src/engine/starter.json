@@ -4,7 +4,7 @@
   "bpm": 104,
   "key": {
     "root": 0,
-    "scale": "minor"
+    "scale": "minor-pentatonic"
   },
   "library": {
     "version": 1,
