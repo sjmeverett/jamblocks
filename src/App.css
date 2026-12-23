@@ -195,8 +195,7 @@
   }
 }
 
-.list li button,
-.json-link {
+.list li button {
   display: flex;
   width: 100%;
   justify-content: space-between;
@@ -220,10 +219,24 @@
   font-size: 12px;
 }
 
-.json-link {
-  margin-top: auto;
-  font-family: var(--mono);
-  font-size: 12px;
+/* starter sounds this song doesn't have yet, offered in each list */
+.list li button.built-in {
+  color: var(--muted);
+
+  &:hover {
+    color: var(--accent);
+  }
+  .tag {
+    font-size: 10px;
+    padding: 0 6px;
+    background: var(--sunken);
+    color: var(--muted);
+  }
+}
+
+.nothing-selected {
+  margin: 40px auto;
+  text-align: center;
 }
 
 /* --- editors --- */
@@ -483,25 +496,6 @@ kbd {
   border-radius: 4px;
   background: var(--sunken);
   color: var(--text-h);
-}
-
-/* --- json --- */
-
-.json textarea {
-  width: 100%;
-  min-height: 60vh;
-  font: 12px / 1.5 var(--mono);
-  color: var(--text-h);
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 12px;
-  resize: vertical;
-}
-
-.error {
-  color: var(--danger);
-  margin: 0;
 }
 
 /* --- keyboard bar --- */

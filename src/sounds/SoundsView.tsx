@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { InstrumentEditor } from "../editor/InstrumentEditor";
 import { KitEditor } from "../editor/KitEditor";
-import { LibraryJson } from "../editor/LibraryJson";
 import {
   allIds,
   type Instrument,
@@ -36,7 +35,7 @@ type ScaleName = keyof typeof scales;
 type Selection =
   | { type: "instrument"; id: string }
   | { type: "kit"; id: string }
-  | { type: "json" };
+  | { type: "none" };
 
 type Props = {
   library: Library;
@@ -47,10 +46,14 @@ type Props = {
 
 // the sound library: browse, edit and audition instruments and kits
 export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
-  const [selection, setSelection] = useState<Selection>(() => ({
-    type: "instrument",
-    id: library.instruments[0]?.id ?? "",
-  }));
+  const [selection, setSelection] = useState<Selection>(() =>
+    library.instruments[0]
+      ? { type: "instrument", id: library.instruments[0].id }
+      : { type: "none" },
+  );
+
+  // the starter's sounds, for adding any this song doesn't have yet
+  const [builtIn] = useState(() => starterSong().library);
 
   // what the keyboard plays; follows whatever you last picked
   const [playingId, setPlayingId] = useState(
@@ -146,7 +149,7 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
       })),
     }));
     const next = rest.find((i) => i.kind === instrument.kind) ?? rest[0];
-    setSelection(next ? { type: "instrument", id: next.id } : { type: "json" });
+    setSelection(next ? { type: "instrument", id: next.id } : { type: "none" });
   };
 
   const addKit = (from?: Kit) => {
@@ -184,13 +187,59 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
       ...lib,
       kits: lib.kits.filter((x) => x.id !== k.id),
     }));
-    setSelection(rest[0] ? { type: "kit", id: rest[0].id } : { type: "json" });
+    setSelection(rest[0] ? { type: "kit", id: rest[0].id } : { type: "none" });
   };
 
-  const replaceLibrary = (next: Library) => {
-    setLibrary(() => next);
-    setPlayingId(next.instruments.find((i) => i.kind === "tuned")?.id ?? "");
-    setKitId(next.kits[0]?.id ?? "");
+  // --- built-in sounds this song doesn't have yet ---
+  //
+  // Songs carry their own sounds, so improvements to the starter don't reach
+  // songs made earlier. These can be added in, matched by id: a sound the
+  // song already has (even one you've changed) is kept as it is
+
+  const haveSounds = new Set(library.instruments.map((i) => i.id));
+  const missingKits = builtIn.kits.filter(
+    (k) => !library.kits.some((x) => x.id === k.id),
+  );
+  // sounds that come with a missing kit are added with it, so aren't listed
+  const comingWithKits = new Set(
+    missingKits.flatMap((k) => k.pads.map((p) => p.instrument)),
+  );
+  const missingSounds = builtIn.instruments.filter(
+    (i) => !haveSounds.has(i.id) && !comingWithKits.has(i.id),
+  );
+
+  const addBuiltInKit = (kit: Kit) => {
+    setLibrary((lib) => {
+      const have = new Set(lib.instruments.map((i) => i.id));
+      const needed = new Set(kit.pads.map((p) => p.instrument));
+      const sounds = builtIn.instruments.filter(
+        (i) => needed.has(i.id) && !have.has(i.id),
+      );
+      return {
+        ...lib,
+        instruments: [...lib.instruments, ...structuredClone(sounds)],
+        kits: [...lib.kits, structuredClone(kit)],
+      };
+    });
+    select({ type: "kit", id: kit.id });
+  };
+
+  const offer = <T extends { id: string; name: string }>(
+    items: T[],
+    add: (item: T) => void,
+  ) =>
+    items.map((item) => ({
+      id: item.id,
+      name: item.name,
+      add: () => add(item),
+    }));
+
+  const addBuiltInSound = (sound: Instrument) => {
+    setLibrary((lib) => ({
+      ...lib,
+      instruments: [...lib.instruments, structuredClone(sound)],
+    }));
+    select({ type: "instrument", id: sound.id });
   };
 
   // --- view ---
@@ -212,6 +261,8 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
     type: "instrument" | "kit",
     onAdd: () => void,
     active?: string,
+    // built-in ones the song doesn't have, offered at the end
+    builtIns: { id: string; name: string; add: () => void }[] = [],
   ) => (
     <section className="list">
       <header>
@@ -241,6 +292,19 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
             </button>
           </li>
         ))}
+        {builtIns.map((b) => (
+          <li key={`built-in-${b.id}`}>
+            <button
+              type="button"
+              className="built-in"
+              title="A built-in sound this song doesn't have yet. Click to add it"
+              onClick={b.add}
+            >
+              + {b.name}
+              <span className="tag">built in</span>
+            </button>
+          </li>
+        ))}
       </ul>
     </section>
   );
@@ -254,18 +318,30 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
           "instrument",
           () => addInstrument("tuned"),
           playingId,
+          offer(
+            missingSounds.filter((i) => i.kind === "tuned"),
+            addBuiltInSound,
+          ),
         )}
-        {list("Percussion", drums, "instrument", () =>
-          addInstrument("percussion"),
+        {list(
+          "Percussion",
+          drums,
+          "instrument",
+          () => addInstrument("percussion"),
+          undefined,
+          offer(
+            missingSounds.filter((i) => i.kind === "percussion"),
+            addBuiltInSound,
+          ),
         )}
-        {list("Kits", library.kits, "kit", () => addKit(), kitId)}
-        <button
-          type="button"
-          className={isSelected("json") ? "json-link selected" : "json-link"}
-          onClick={() => setSelection({ type: "json" })}
-        >
-          {"{ }"} Library JSON
-        </button>
+        {list(
+          "Kits",
+          library.kits,
+          "kit",
+          () => addKit(),
+          kitId,
+          offer(missingKits, addBuiltInKit),
+        )}
       </aside>
 
       <main>
@@ -299,12 +375,10 @@ export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
             onEditInstrument={(id) => select({ type: "instrument", id })}
           />
         )}
-        {selection.type === "json" && (
-          <LibraryJson
-            library={library}
-            onReplace={replaceLibrary}
-            onReset={() => replaceLibrary(starterSong().library)}
-          />
+        {!selectedInstrument && !selectedKit && (
+          <p className="muted nothing-selected">
+            Pick a sound or kit on the left, or add one with +.
+          </p>
         )}
       </main>
 

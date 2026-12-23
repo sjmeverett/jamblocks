@@ -792,6 +792,776 @@
           }
         ],
         "kind": "percussion"
+      },
+      {
+        "id": "boom-kick",
+        "name": "Boom kick",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": false,
+                "hz": 48
+              },
+              "slide": {
+                "semitones": 14,
+                "time": 0.06
+              }
+            },
+            "level": 1.0,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.9,
+              "sustain": 0,
+              "release": 0.01
+            }
+          },
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.15,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.008,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "lowpass",
+              "hz": 3000
+            }
+          }
+        ]
+      },
+      {
+        "id": "boom-snare",
+        "name": "Boom snare",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "triangle",
+              "pitch": {
+                "tuned": false,
+                "hz": 185
+              },
+              "slide": {
+                "semitones": 4,
+                "time": 0.02
+              }
+            },
+            "level": 0.4,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.12,
+              "sustain": 0,
+              "release": 0.01
+            }
+          },
+          {
+            "source": {
+              "wave": "triangle",
+              "pitch": {
+                "tuned": false,
+                "hz": 330
+              }
+            },
+            "level": 0.25,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.08,
+              "sustain": 0,
+              "release": 0.01
+            }
+          },
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.5,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.18,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 1800,
+              "q": 0.7
+            }
+          }
+        ]
+      },
+      {
+        "id": "boom-hat",
+        "name": "Boom hat",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 205.3
+              }
+            },
+            "level": 0.08,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.05,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 7000
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 304.4
+              }
+            },
+            "level": 0.08,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.05,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 7000
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 369.6
+              }
+            },
+            "level": 0.08,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.05,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 7000
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 522.7
+              }
+            },
+            "level": 0.08,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.05,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 7000
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 540
+              }
+            },
+            "level": 0.08,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.05,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 7000
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 800
+              }
+            },
+            "level": 0.08,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.05,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 7000
+            }
+          }
+        ]
+      },
+      {
+        "id": "boom-open-hat",
+        "name": "Boom open hat",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 205.3
+              }
+            },
+            "level": 0.07,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.45,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 7000
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 304.4
+              }
+            },
+            "level": 0.07,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.45,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 7000
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 369.6
+              }
+            },
+            "level": 0.07,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.45,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 7000
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 522.7
+              }
+            },
+            "level": 0.07,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.45,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 7000
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 540
+              }
+            },
+            "level": 0.07,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.45,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 7000
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 800
+              }
+            },
+            "level": 0.07,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.45,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 7000
+            }
+          }
+        ]
+      },
+      {
+        "id": "boom-low-tom",
+        "name": "Boom low tom",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": false,
+                "hz": 90
+              },
+              "slide": {
+                "semitones": 5,
+                "time": 0.08
+              }
+            },
+            "level": 0.8,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.45,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ]
+      },
+      {
+        "id": "boom-high-tom",
+        "name": "Boom high tom",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "sine",
+              "pitch": {
+                "tuned": false,
+                "hz": 150
+              },
+              "slide": {
+                "semitones": 5,
+                "time": 0.08
+              }
+            },
+            "level": 0.7,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.35,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ]
+      },
+      {
+        "id": "boom-rim",
+        "name": "Rim",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "triangle",
+              "pitch": {
+                "tuned": false,
+                "hz": 1700
+              }
+            },
+            "level": 0.5,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.012,
+              "sustain": 0,
+              "release": 0.01
+            }
+          },
+          {
+            "source": {
+              "wave": "triangle",
+              "pitch": {
+                "tuned": false,
+                "hz": 450
+              }
+            },
+            "level": 0.3,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.02,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ]
+      },
+      {
+        "id": "chip-kick",
+        "name": "Chip kick",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 60
+              },
+              "slide": {
+                "semitones": 24,
+                "time": 0.07
+              }
+            },
+            "level": 0.35,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.12,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "lowpass",
+              "hz": 2000
+            }
+          }
+        ]
+      },
+      {
+        "id": "chip-snare",
+        "name": "Chip snare",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.35,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.09,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "lowpass",
+              "hz": 6000
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 220
+              },
+              "slide": {
+                "semitones": 7,
+                "time": 0.03
+              }
+            },
+            "level": 0.15,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.05,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ]
+      },
+      {
+        "id": "chip-hat",
+        "name": "Chip hat",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.25,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.02,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 9000
+            }
+          }
+        ]
+      },
+      {
+        "id": "chip-open-hat",
+        "name": "Chip open hat",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.2,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.12,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "highpass",
+              "hz": 8000
+            }
+          }
+        ]
+      },
+      {
+        "id": "chip-low-tom",
+        "name": "Chip low tom",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 120
+              },
+              "slide": {
+                "semitones": 12,
+                "time": 0.12
+              }
+            },
+            "level": 0.25,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.15,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "lowpass",
+              "hz": 3000
+            }
+          }
+        ]
+      },
+      {
+        "id": "chip-high-tom",
+        "name": "Chip high tom",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 200
+              },
+              "slide": {
+                "semitones": 12,
+                "time": 0.1
+              }
+            },
+            "level": 0.25,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.12,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "lowpass",
+              "hz": 3000
+            }
+          }
+        ]
+      },
+      {
+        "id": "chip-blip",
+        "name": "Blip",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 1000
+              },
+              "slide": {
+                "semitones": -12,
+                "time": 0.03
+              }
+            },
+            "level": 0.15,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.05,
+              "sustain": 0,
+              "release": 0.01
+            }
+          }
+        ]
+      },
+      {
+        "id": "chip-zap",
+        "name": "Zap",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "sawtooth",
+              "pitch": {
+                "tuned": false,
+                "hz": 110
+              },
+              "slide": {
+                "semitones": 36,
+                "time": 0.18
+              }
+            },
+            "level": 0.2,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.2,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "lowpass",
+              "hz": 5000
+            }
+          }
+        ]
+      },
+      {
+        "id": "chip-coin",
+        "name": "Coin",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 988
+              }
+            },
+            "level": 0.15,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.06,
+              "sustain": 0,
+              "release": 0.01
+            }
+          },
+          {
+            "source": {
+              "wave": "square",
+              "pitch": {
+                "tuned": false,
+                "hz": 1319
+              }
+            },
+            "level": 0.15,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.25,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "delay": 0.06
+          }
+        ]
+      },
+      {
+        "id": "chip-crash",
+        "name": "Chip crash",
+        "kind": "percussion",
+        "oneShot": true,
+        "layers": [
+          {
+            "source": {
+              "wave": "noise"
+            },
+            "level": 0.25,
+            "envelope": {
+              "attack": 0.001,
+              "decay": 0.6,
+              "sustain": 0,
+              "release": 0.01
+            },
+            "filter": {
+              "type": "lowpass",
+              "hz": 8000
+            }
+          }
+        ]
       }
     ],
     "kits": [
@@ -847,6 +1617,118 @@
           {
             "id": "crash-pad",
             "instrument": "crash",
+            "gain": 1
+          }
+        ]
+      },
+      {
+        "id": "boom",
+        "name": "Boom",
+        "pads": [
+          {
+            "id": "boom-boom-kick",
+            "instrument": "boom-kick",
+            "gain": 1
+          },
+          {
+            "id": "boom-boom-snare",
+            "instrument": "boom-snare",
+            "gain": 1
+          },
+          {
+            "id": "boom-clap",
+            "instrument": "clap",
+            "gain": 1
+          },
+          {
+            "id": "boom-boom-hat",
+            "instrument": "boom-hat",
+            "gain": 1
+          },
+          {
+            "id": "boom-boom-open-hat",
+            "instrument": "boom-open-hat",
+            "gain": 1
+          },
+          {
+            "id": "boom-boom-low-tom",
+            "instrument": "boom-low-tom",
+            "gain": 1
+          },
+          {
+            "id": "boom-boom-high-tom",
+            "instrument": "boom-high-tom",
+            "gain": 1
+          },
+          {
+            "id": "boom-boom-rim",
+            "instrument": "boom-rim",
+            "gain": 1
+          },
+          {
+            "id": "boom-cowbell",
+            "instrument": "cowbell",
+            "gain": 1
+          },
+          {
+            "id": "boom-crash",
+            "instrument": "crash",
+            "gain": 1
+          }
+        ]
+      },
+      {
+        "id": "chip",
+        "name": "Chip",
+        "pads": [
+          {
+            "id": "chip-chip-kick",
+            "instrument": "chip-kick",
+            "gain": 1
+          },
+          {
+            "id": "chip-chip-snare",
+            "instrument": "chip-snare",
+            "gain": 1
+          },
+          {
+            "id": "chip-chip-hat",
+            "instrument": "chip-hat",
+            "gain": 1
+          },
+          {
+            "id": "chip-chip-open-hat",
+            "instrument": "chip-open-hat",
+            "gain": 1
+          },
+          {
+            "id": "chip-chip-low-tom",
+            "instrument": "chip-low-tom",
+            "gain": 1
+          },
+          {
+            "id": "chip-chip-high-tom",
+            "instrument": "chip-high-tom",
+            "gain": 1
+          },
+          {
+            "id": "chip-chip-blip",
+            "instrument": "chip-blip",
+            "gain": 1
+          },
+          {
+            "id": "chip-chip-zap",
+            "instrument": "chip-zap",
+            "gain": 1
+          },
+          {
+            "id": "chip-chip-coin",
+            "instrument": "chip-coin",
+            "gain": 1
+          },
+          {
+            "id": "chip-chip-crash",
+            "instrument": "chip-crash",
             "gain": 1
           }
         ]
