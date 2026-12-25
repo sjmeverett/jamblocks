@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import {
+  type ColorScheme,
+  loadColorScheme,
+  saveColorScheme,
+} from "./appearance";
 import { setKeyboardLayout, useKeyboardLayout } from "./keyboard";
 import { inApp } from "./platform";
 import type { useSongFile } from "./useSongFile";
@@ -6,6 +11,12 @@ import type { useSongFile } from "./useSongFile";
 type MenuProps = ReturnType<typeof useSongFile>;
 
 const mod = navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl+";
+
+const schemeNames: Record<ColorScheme, string> = {
+  system: "System",
+  light: "Light",
+  dark: "Dark",
+};
 
 export function FileMenu({
   file,
@@ -17,6 +28,7 @@ export function FileMenu({
   exporting,
 }: MenuProps) {
   const [shown, setShown] = useState(false);
+  const [scheme, setScheme] = useState(loadColorScheme);
   const german = useKeyboardLayout() === "qwertz";
   const root = useRef<HTMLDivElement>(null);
 
@@ -100,6 +112,28 @@ export function FileMenu({
             German keyboard (QWERTZ)
             <kbd>{german && "✓"}</kbd>
           </button>
+          {/* stays open when you pick one, so you can try them */}
+          {/* biome-ignore lint/a11y/useSemanticElements: a fieldset isn't allowed in a menu */}
+          <div className="schemes" role="group" aria-label="Appearance">
+            <span>Appearance</span>
+            <div className="views">
+              {(Object.keys(schemeNames) as ColorScheme[]).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={scheme === s}
+                  className={scheme === s ? "selected" : ""}
+                  onClick={() => {
+                    setScheme(s);
+                    saveColorScheme(s);
+                  }}
+                >
+                  {schemeNames[s]}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>

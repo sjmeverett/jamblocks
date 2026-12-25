@@ -66,6 +66,14 @@
     border: none;
     border-top: 1px solid var(--border);
   }
+  .schemes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 4px 4px 4px 10px;
+    color: var(--text-h);
+  }
   button {
     display: flex;
     justify-content: space-between;

@@ -22,8 +22,10 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* the dark colours are here twice, so keep them the same: once for a dark
+   system, unless light is picked in the menu, and once for picking dark */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-scheme="light"]) {
     --bg: #131318;
     --panel: #1b1b22;
     --sunken: #23232c;
@@ -35,6 +37,25 @@
     --accent-bg: rgba(167, 139, 250, 0.14);
     --danger: #f0776f;
   }
+}
+
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+  --bg: #131318;
+  --panel: #1b1b22;
+  --sunken: #23232c;
+  --text: #a9a6b3;
+  --text-h: #f1f0f4;
+  --muted: #75717f;
+  --border: #2d2d38;
+  --accent: #a78bfa;
+  --accent-bg: rgba(167, 139, 250, 0.14);
+  --danger: #f0776f;
+}
+
+/* color-scheme covers the browser's own parts, like dropdowns */
+:root[data-scheme="light"] {
+  color-scheme: light;
 }
 
 * {
