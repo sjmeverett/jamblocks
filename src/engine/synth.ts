@@ -43,7 +43,15 @@ export let master = makeMaster();
 
 function makeMaster() {
   const gain = new GainNode(ctx, { gain: 0.8 });
-  gain.connect(ctx.destination);
+  // a safety limiter so stacked tracks don't clip the output
+  const limiter = new DynamicsCompressorNode(ctx, {
+    threshold: -1,
+    knee: 0,
+    ratio: 20,
+    attack: 0.001,
+    release: 0.1,
+  });
+  gain.connect(limiter).connect(ctx.destination);
   return gain;
 }
 

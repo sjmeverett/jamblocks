@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { surpriseSong } from "./engine/fresh";
 import { encodeWav, renderSong } from "./engine/render";
-import { parseSong, type Song } from "./engine/song";
+import { parseSong, type Song, saveSong } from "./engine/song";
 import {
   ask,
   openTextFile,
@@ -49,15 +49,56 @@ export function useSongFile(
     [file],
   );
 
-  const dirty = useMemo(
-    () => JSON.stringify(song) !== file.saved,
-    [song, file],
-  );
+  // serialize once shortly after edits pause, updating both localStorage and
+  // the dirty dot without re-serializing on every frame of a drag; flush on
+  // hide/close so a pending edit is never lost
+  const [dirtyState, setDirtyState] = useState(() => ({
+    saved: file.saved,
+    dirty: JSON.stringify(song) !== file.saved,
+  }));
+  const dirty = dirtyState.dirty;
+  const latestSong = useRef(song);
+  const pendingSave = useRef(false);
+  useEffect(() => {
+    latestSong.current = song;
+    pendingSave.current = true;
+    const timer = setTimeout(() => {
+      if (!pendingSave.current) return;
+      pendingSave.current = false;
+      const json = JSON.stringify(song);
+      saveSong(song, json);
+      const nextDirty = json !== file.saved;
+      setDirtyState((prev) =>
+        prev.saved === file.saved && prev.dirty === nextDirty
+          ? prev
+          : { saved: file.saved, dirty: nextDirty },
+      );
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [song, file.saved]);
+  useEffect(() => {
+    const flush = () => {
+      if (!pendingSave.current) return;
+      pendingSave.current = false;
+      saveSong(latestSong.current);
+    };
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHide);
+      flush();
+    };
+  }, []);
 
   const replace = useCallback(
     (next: Song, state: FileState) => {
       set.replace(next);
       setFile(state);
+      setDirtyState({ saved: state.saved, dirty: false });
       onReplaced(next);
     },
     [set, onReplaced],
@@ -65,9 +106,9 @@ export function useSongFile(
 
   const okToDiscard = useCallback(
     async () =>
-      !dirty ||
+      JSON.stringify(song) === file.saved ||
       ask(`Discard your unsaved changes to “${file.name}”?`, "Discard"),
-    [dirty, file.name],
+    [song, file.name, file.saved],
   );
 
   const newSong = useCallback(async () => {
@@ -109,7 +150,9 @@ export function useSongFile(
         // the song carries its name, so it matches the file
         const named = { ...song, name: saved.name };
         if (named.name !== song.name) set.rename(named);
-        setFile({ ...saved, saved: JSON.stringify(named) });
+        const savedJson = JSON.stringify(named);
+        setFile({ ...saved, saved: savedJson });
+        setDirtyState({ saved: savedJson, dirty: false });
       } catch (e) {
         await tell(`Couldn't save.\n\n${e instanceof Error ? e.message : e}`);
       }

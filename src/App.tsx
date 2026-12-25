@@ -9,7 +9,7 @@ import { surpriseSong } from "./engine/fresh";
 import type { Library } from "./engine/library";
 import { noteNames, type ScaleName, scaleLabel, scales } from "./engine/music";
 import { createPlayer, type PlayMode } from "./engine/sequencer";
-import { loadSong, type Song, saveSong } from "./engine/song";
+import { loadSong, type Song } from "./engine/song";
 import { FileMenu } from "./FileMenu";
 import { useKeyboardLayout } from "./keyboard";
 import { OutputMenu } from "./OutputMenu";
@@ -40,7 +40,6 @@ function App() {
   // whichever you came from, so you can tweak sounds while either plays
   const [playMode, setPlayMode] = useState<PlayMode>("scene");
 
-  useEffect(() => saveSong(song), [song]);
   // the song's echo and sidechain, following its tempo
   useEffect(() => applyEffects(effectsOf(song), song.bpm), [song]);
 

@@ -266,8 +266,8 @@ export function loadSong(fallback: () => Song = starterSong): Song {
   return fallback();
 }
 
-export function saveSong(song: Song) {
-  localStorage.setItem(storageKey, JSON.stringify(song));
+export function saveSong(song: Song, json = JSON.stringify(song)) {
+  localStorage.setItem(storageKey, json);
 }
 
 export function parseSong(json: string): Song {
