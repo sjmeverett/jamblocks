@@ -11,6 +11,7 @@ import { noteNames, type ScaleName, scaleLabel, scales } from "./engine/music";
 import { createPlayer, type PlayMode } from "./engine/sequencer";
 import { loadSong, type Song, saveSong } from "./engine/song";
 import { FileMenu } from "./FileMenu";
+import { useKeyboardLayout } from "./keyboard";
 import { OutputMenu } from "./OutputMenu";
 import { SoundsView } from "./sounds/SoundsView";
 import { UpdateButton } from "./UpdateButton";
@@ -98,16 +99,19 @@ function App() {
   const songFile = useSongFile(song, songFileSet, onReplaced);
 
   // ⌘Z undo, ⇧⌘Z or ⌘Y redo (Ctrl elsewhere). In a text box they're left
-  // to the box, which has its own undo
+  // to the box, which has its own undo. Z and Y go by what's printed on the
+  // keys, as they swap places on a German keyboard
+  const layout = useKeyboardLayout();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const [z, y] = layout === "qwertz" ? ["KeyY", "KeyZ"] : ["KeyZ", "KeyY"];
       const action =
-        e.code === "KeyZ"
+        e.code === z
           ? e.shiftKey
             ? redo
             : undo
-          : e.code === "KeyY"
+          : e.code === y
             ? redo
             : undefined;
       if (!action) return;
@@ -117,7 +121,7 @@ function App() {
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [undo, redo]);
+  }, [undo, redo, layout]);
 
   const show = (next: View) => {
     setView(next);

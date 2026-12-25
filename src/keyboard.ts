@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { noteName, rowNote, type SongKey, trackRows } from "./engine/music";
 import { master, type PlayFn, resume, type Stop } from "./engine/synth";
 
@@ -43,16 +44,69 @@ export const numberRow = [
   "Digit0",
 ];
 
-const keyNames: Record<string, string> = {
-  Semicolon: ";",
-  Quote: "'",
-  Enter: "⏎",
-  BracketLeft: "[",
-  BracketRight: "]",
+// --- the keyboard's layout ---
+//
+// Only changes what's printed on the keys: the names shown on screen, and
+// which key is Z for undo. Kept between visits and restarts, like the zoom:
+// it belongs to your keyboard, not to any one song
+
+export type KeyboardLayout = "qwerty" | "qwertz";
+
+// the keys whose print isn't just their code's last letter
+const keyNames: Record<KeyboardLayout, Record<string, string>> = {
+  qwerty: {
+    Semicolon: ";",
+    Quote: "'",
+    Enter: "⏎",
+    BracketLeft: "[",
+    BracketRight: "]",
+    Comma: ",",
+    Period: ".",
+    Slash: "/",
+  },
+  qwertz: {
+    KeyY: "Z",
+    KeyZ: "Y",
+    Semicolon: "Ö",
+    Quote: "Ä",
+    Enter: "⏎",
+    BracketLeft: "Ü",
+    BracketRight: "+",
+    Comma: ",",
+    Period: ".",
+    Slash: "-",
+  },
 };
 
-export const keyLabel = (code: string) =>
-  keyNames[code] ?? code.replace(/^Key|^Digit/, "");
+const layoutKey = "jamblocks.keyboardLayout";
+
+let layout: KeyboardLayout =
+  localStorage.getItem(layoutKey) === "qwertz" ? "qwertz" : "qwerty";
+const layoutListeners = new Set<() => void>();
+
+export function setKeyboardLayout(next: KeyboardLayout) {
+  layout = next;
+  localStorage.setItem(layoutKey, next);
+  layoutListeners.forEach((changed) => {
+    changed();
+  });
+}
+
+function onLayoutChange(changed: () => void) {
+  layoutListeners.add(changed);
+  return () => {
+    layoutListeners.delete(changed);
+  };
+}
+
+export const useKeyboardLayout = () =>
+  useSyncExternalStore(onLayoutChange, () => layout);
+
+const labelIn = (layout: KeyboardLayout) => (code: string) =>
+  keyNames[layout][code] ?? code.replace(/^Key|^Digit/, "");
+
+// names keys as they're printed on the chosen layout
+export const useKeyLabel = () => labelIn(useKeyboardLayout());
 
 // --- an instrument track's rows, and the keys that play them ---
 //

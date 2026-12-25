@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import type { Hit } from "../engine/song";
-import { keyLabel } from "../keyboard";
+import { useKeyLabel } from "../keyboard";
 
 const rowHeight = 30;
 
@@ -21,6 +21,7 @@ export function DrumGrid({
   audition,
   preview,
 }: Props) {
+  const keyLabel = useKeyLabel();
   const grid = useRef<HTMLDivElement>(null);
   // drag across cells to paint them all on, or all off, like the first one
   const paint = useRef<{

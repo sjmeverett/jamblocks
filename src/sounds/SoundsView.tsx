@@ -14,7 +14,7 @@ import {
 import { scales as allScales, noteName } from "../engine/music";
 import { starterSong } from "../engine/song";
 import { makeKit, makeVoice, noteHz, type PlayFn } from "../engine/synth";
-import { connectToKeyboard, homeRow, keyLabel, topRow } from "../keyboard";
+import { connectToKeyboard, homeRow, topRow, useKeyLabel } from "../keyboard";
 import { ask } from "../platform";
 
 // kit pads sit on the same keys as in Compose: the home row, then the top
@@ -41,6 +41,7 @@ type Props = {
 
 // the sound library: browse, edit and audition instruments and kits
 export function SoundsView({ library, setLibrary, tracksUsing }: Props) {
+  const keyLabel = useKeyLabel();
   const [selection, setSelection] = useState<Selection>(() =>
     library.instruments[0]
       ? { type: "instrument", id: library.instruments[0].id }

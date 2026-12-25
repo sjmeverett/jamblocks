@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { isRoot, noteName, type SongKey } from "../engine/music";
 import type { Note } from "../engine/song";
-import { keyLabel } from "../keyboard";
+import { useKeyLabel } from "../keyboard";
 
 const rowHeight = 22;
 
@@ -33,6 +33,7 @@ export function PianoRoll({
   audition,
   preview,
 }: Props) {
+  const keyLabel = useKeyLabel();
   const grid = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const lastLength = useRef(1); // new notes copy the last length you drew

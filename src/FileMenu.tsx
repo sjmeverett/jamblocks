@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { setKeyboardLayout, useKeyboardLayout } from "./keyboard";
 import { inApp } from "./platform";
 import type { useSongFile } from "./useSongFile";
 
@@ -16,6 +17,7 @@ export function FileMenu({
   exporting,
 }: MenuProps) {
   const [shown, setShown] = useState(false);
+  const german = useKeyboardLayout() === "qwertz";
   const root = useRef<HTMLDivElement>(null);
 
   // close when clicking elsewhere or pressing escape
@@ -84,6 +86,20 @@ export function FileMenu({
             exportWav,
             exporting,
           )}
+          <hr />
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={german}
+            title="Names the keys as they're printed on a German keyboard"
+            onClick={() => {
+              setShown(false);
+              setKeyboardLayout(german ? "qwerty" : "qwertz");
+            }}
+          >
+            German keyboard (QWERTZ)
+            <kbd>{german && "✓"}</kbd>
+          </button>
         </div>
       )}
     </div>

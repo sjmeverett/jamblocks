@@ -5,7 +5,13 @@ import type { Library } from "../engine/library";
 import { type Mix, mixOf } from "../engine/mixer";
 import type { SongKey } from "../engine/music";
 import { stepsPerBar, switchKit, type Track } from "../engine/song";
-import { maxOctave, minOctave, octaveRange, trackRowList } from "../keyboard";
+import {
+  maxOctave,
+  minOctave,
+  octaveRange,
+  trackRowList,
+  useKeyLabel,
+} from "../keyboard";
 import { DrumGrid } from "./DrumGrid";
 import { PianoRoll } from "./PianoRoll";
 
@@ -40,6 +46,7 @@ export function TrackDeck({
   playNote,
   playPad,
 }: Props) {
+  const keyLabel = useKeyLabel();
   const kit =
     track.type === "kit"
       ? library.kits.find((k) => k.id === track.kit)
@@ -166,7 +173,7 @@ export function TrackDeck({
           <span className="octaves" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
-              title="Down an octave (Z)"
+              title={`Down an octave (${keyLabel("KeyZ")})`}
               disabled={track.octave <= minOctave}
               onClick={() => onChange({ ...track, octave: track.octave - 1 })}
             >
@@ -177,7 +184,7 @@ export function TrackDeck({
             </span>
             <button
               type="button"
-              title="Up an octave (X)"
+              title={`Up an octave (${keyLabel("KeyX")})`}
               disabled={track.octave >= maxOctave}
               onClick={() => onChange({ ...track, octave: track.octave + 1 })}
             >
@@ -323,13 +330,16 @@ function MixStrip({
     </label>
   );
 
+  const keyLabel = useKeyLabel();
+  const keys = (down: string, up: string) =>
+    `${keyLabel(down)} and ${keyLabel(up)}`;
   const db = (v: number) => (v > 0 ? `+${v}` : `${v}`);
 
   return (
     <div className="mix-strip">
       {slider(
         "Swing",
-        "Plays every other sixteenth a little late, for a shuffle (. and /)",
+        `Plays every other sixteenth a little late, for a shuffle (${keys("Period", "Slash")})`,
         Math.round((track.swing ?? 0) * 100),
         0,
         100,
@@ -340,7 +350,7 @@ function MixStrip({
       <span className="mix-gap" />
       {slider(
         "Gain",
-        "How loud this track is, in decibels ([ and ])",
+        `How loud this track is, in decibels (${keys("BracketLeft", "BracketRight")})`,
         mix.gain,
         -24,
         6,
@@ -350,7 +360,7 @@ function MixStrip({
       )}
       {slider(
         "Low",
-        "Bass: the boom and thump, under 200 Hz (C and V)",
+        `Bass: the boom and thump, under 200 Hz (${keys("KeyC", "KeyV")})`,
         mix.low,
         -12,
         12,
@@ -360,7 +370,7 @@ function MixStrip({
       )}
       {slider(
         "Mid",
-        "The middle, around 1 kHz (B and N)",
+        `The middle, around 1 kHz (${keys("KeyB", "KeyN")})`,
         mix.mid,
         -12,
         12,
@@ -370,7 +380,7 @@ function MixStrip({
       )}
       {slider(
         "High",
-        "Treble: the fizz and sparkle, over 3 kHz (M and ,)",
+        `Treble: the fizz and sparkle, over 3 kHz (${keys("KeyM", "Comma")})`,
         mix.high,
         -12,
         12,

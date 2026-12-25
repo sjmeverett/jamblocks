@@ -24,6 +24,7 @@ import {
   octaveRange,
   topRow,
   trackRowList,
+  useKeyLabel,
 } from "../keyboard";
 import { TrackDeck } from "./TrackDeck";
 
@@ -53,6 +54,7 @@ export function ComposeView({
   playing,
   recording,
 }: Props) {
+  const keyLabel = useKeyLabel();
   const scene = song.scenes.find((s) => s.id === sceneId) ?? song.scenes[0];
   const [activeId, setActiveId] = useState(scene?.tracks[0]?.id ?? "");
   const [renaming, setRenaming] = useState(false);
@@ -511,12 +513,14 @@ export function ComposeView({
             <>
               <span className="muted">Keys</span>
               <span>
-                <kbd>A</kbd>–<kbd>J</kbd> play the bottom seven rows,{" "}
-                <kbd>Q</kbd>–<kbd>U</kbd> the top seven:{" "}
+                <kbd>{keyLabel("KeyA")}</kbd>–<kbd>{keyLabel("KeyJ")}</kbd> play
+                the bottom seven rows, <kbd>{keyLabel("KeyQ")}</kbd>–
+                <kbd>{keyLabel("KeyU")}</kbd> the top seven:{" "}
                 <strong>{octaveRange(song.key, active.octave)}</strong>
               </span>
               <span className="muted">
-                <kbd>Z</kbd>/<kbd>X</kbd> move octaves
+                <kbd>{keyLabel("KeyZ")}</kbd>/<kbd>{keyLabel("KeyX")}</kbd> move
+                octaves
               </span>
               <MixKeys />
             </>
@@ -525,8 +529,9 @@ export function ComposeView({
             <>
               <span className="muted">Keys</span>
               <span>
-                <kbd>A</kbd>–<kbd>;</kbd> then <kbd>Q</kbd>–<kbd>P</kbd> play
-                the pads
+                <kbd>{keyLabel("KeyA")}</kbd>–<kbd>{keyLabel("Semicolon")}</kbd>{" "}
+                then <kbd>{keyLabel("KeyQ")}</kbd>–<kbd>{keyLabel("KeyP")}</kbd>{" "}
+                play the pads
               </span>
               <MixKeys />
             </>
@@ -549,18 +554,19 @@ export function ComposeView({
 
 // the mix keys, for the footer: each pair turns a slider down and up
 function MixKeys() {
+  const keyLabel = useKeyLabel();
   const pair = (down: string, up: string, what: string) => (
     <span>
-      <kbd>{down}</kbd>/<kbd>{up}</kbd> {what}
+      <kbd>{keyLabel(down)}</kbd>/<kbd>{keyLabel(up)}</kbd> {what}
     </span>
   );
   return (
     <span className="muted mix-keys">
-      {pair("C", "V", "low")}
-      {pair("B", "N", "mid")}
-      {pair("M", ",", "high")}
-      {pair(".", "/", "swing")}
-      {pair("[", "]", "gain")}
+      {pair("KeyC", "KeyV", "low")}
+      {pair("KeyB", "KeyN", "mid")}
+      {pair("KeyM", "Comma", "high")}
+      {pair("Period", "Slash", "swing")}
+      {pair("BracketLeft", "BracketRight", "gain")}
     </span>
   );
 }
