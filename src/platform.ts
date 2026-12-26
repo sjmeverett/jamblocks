@@ -60,6 +60,53 @@ const baseName = (path: string) =>
 
 export type OpenedFile = { name: string; path?: string; text: string };
 
+// reads a file at a known path (in the app only)
+export async function readTextFile(path: string): Promise<OpenedFile> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  const text = await invoke<string>("read_text_file", { path });
+  return { name: baseName(path), path, text };
+}
+
+// calls back with the path of each file the system asks the app to open, like
+// a song double-clicked in Finder, including one that launched the app.
+// Files that arrive while the last is still being dealt with wait their turn
+// (only the newest is kept). Returns a function to stop
+export function onFileToOpen(open: (path: string) => Promise<void>) {
+  if (!inApp) return () => {};
+  let stopped = false;
+  let busy = false;
+  let unlisten: (() => void) | undefined;
+
+  const check = async () => {
+    if (busy || stopped) return;
+    busy = true;
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      while (!stopped) {
+        const path = await invoke<string | null>("take_file_to_open");
+        if (!path) break;
+        await open(path);
+      }
+    } finally {
+      busy = false;
+    }
+  };
+
+  void (async () => {
+    const { listen } = await import("@tauri-apps/api/event");
+    if (stopped) return;
+    unlisten = await listen("file-to-open", check);
+    if (stopped) return unlisten();
+    // one may have arrived before we were listening
+    await check();
+  })();
+
+  return () => {
+    stopped = true;
+    unlisten?.();
+  };
+}
+
 export async function openTextFile(
   filter: FileFilter,
 ): Promise<OpenedFile | null> {
@@ -71,9 +118,7 @@ export async function openTextFile(
       directory: false,
     });
     if (typeof path !== "string") return null;
-    const { invoke } = await import("@tauri-apps/api/core");
-    const text = await invoke<string>("read_text_file", { path });
-    return { name: baseName(path), path, text };
+    return readTextFile(path);
   }
 
   return new Promise((resolve) => {

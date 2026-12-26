@@ -27,10 +27,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "app",
-      "dmg"
-    ],
+    "targets": ["app", "dmg"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -39,6 +36,18 @@
       "icons/icon.ico"
     ],
     "createUpdaterArtifacts": true,
+    "fileAssociations": [
+      {
+        "ext": ["jamblocks"],
+        "name": "jamblocks song",
+        "role": "Editor",
+        "rank": "Owner",
+        "exportedType": {
+          "identifier": "io.github.sjmeverett.jamblocks.song",
+          "conformsTo": ["public.json"]
+        }
+      }
+    ],
     "category": "Music",
     "shortDescription": "A little groovebox: build sounds, kits, scenes and songs",
     "macOS": {

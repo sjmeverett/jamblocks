@@ -4,7 +4,10 @@ import { encodeWav, renderSong } from "./engine/render";
 import { parseSong, type Song, saveSong } from "./engine/song";
 import {
   ask,
+  type OpenedFile,
+  onFileToOpen,
   openTextFile,
+  readTextFile,
   saveBinaryFile,
   saveTextFile,
   songFiles,
@@ -118,23 +121,42 @@ export function useSongFile(
     replace(next, fresh(next));
   }, [okToDiscard, replace]);
 
-  const open = useCallback(async () => {
-    if (!(await okToDiscard())) return;
-    try {
-      const opened = await openTextFile(songFiles);
-      if (!opened) return;
-      const next = parseSong(opened.text);
-      replace(next, {
-        name: opened.name,
-        path: opened.path,
-        saved: JSON.stringify(next),
-      });
-    } catch (e) {
-      await tell(
-        `Couldn't open that file.\n\n${e instanceof Error ? e.message : e}`,
-      );
-    }
-  }, [okToDiscard, replace]);
+  const openFrom = useCallback(
+    async (read: () => Promise<OpenedFile | null>) => {
+      if (!(await okToDiscard())) return;
+      try {
+        const opened = await read();
+        if (!opened) return;
+        const next = parseSong(opened.text);
+        replace(next, {
+          name: opened.name,
+          path: opened.path,
+          saved: JSON.stringify(next),
+        });
+      } catch (e) {
+        await tell(
+          `Couldn't open that file.\n\n${e instanceof Error ? e.message : e}`,
+        );
+      }
+    },
+    [okToDiscard, replace],
+  );
+  const open = useCallback(
+    () => openFrom(() => openTextFile(songFiles)),
+    [openFrom],
+  );
+
+  // songs double-clicked in Finder. openFrom changes with every edit, so it
+  // goes through a ref rather than listening afresh each time
+  const latestOpenFrom = useRef(openFrom);
+  useEffect(() => {
+    latestOpenFrom.current = openFrom;
+  }, [openFrom]);
+  useEffect(
+    () =>
+      onFileToOpen((path) => latestOpenFrom.current(() => readTextFile(path))),
+    [],
+  );
 
   // in a browser there's no file to write back to, so every save downloads
   const save = useCallback(
